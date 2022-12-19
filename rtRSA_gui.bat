@@ -1,0 +1,1 @@
+call "C:\Users\assun\anaconda3\Scripts\activate.bat" py36 & cd "C:\Users\assun\OneDrive\Documenti\GitHub\rtRSA_GUI" & python rtRSA_gui.py
