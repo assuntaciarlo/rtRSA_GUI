@@ -1,2 +1,2 @@
 # rtRSA_GUI
- Python GUI for rtRSA Neurofeedback experiments in TurboBrain Voyager
+ Python GUI for rtRSA neurofeedback experiments in Turbo-BrainVoyager
