@@ -13,13 +13,17 @@ from tqdm import tqdm
 
 from sklearn import neighbors
 from scipy.stats import spearmanr
-from .rdm_utils import upper_tri, compute_RDM
+from .rdm_utils import upper_tri, compute_RDM, plot_rdm
 import math
+import cc3d
+from .roi import write_roi
+import matplotlib.pyplot as plt
+import seaborn as sns
 
 
 
 
-def get_searchlight_neighbors(mask, radius=2, allow_overlap=True,shape='sphere'):
+def get_searchlight_neighbors(mask, radius=2, allow_overlap=True, shape='sphere'):
     
     '''
     
@@ -59,6 +63,7 @@ def get_searchlight_neighbors(mask, radius=2, allow_overlap=True,shape='sphere')
         list of tripletes containing the mask coordinates.   
         
     '''
+    
     
     if shape =='cube':
         radius=radius*math.sqrt(2) #to include also voxels on the diagonal
@@ -261,7 +266,118 @@ def compare_model_RDM(RDMs, model_RDM, rows, mask, mask_coords, comp_type='mean'
 def searchlight(rtRSA_obj, msg):
 
 
-    print('ongoing')            
+    #read searchlight info from the current searchligth.cfg file
+
+    radius = rtRSA_obj.searchlight_config['radius']   
+    search_mode = rtRSA_obj.searchlight_config['search_mode']
+    search_shape = rtRSA_obj.searchlight_config['search_shape']
+    perc_thr = rtRSA_obj.searchlight_config['rho_percentile_thr']
+    cluster_thr = rtRSA_obj.searchlight_config['rho_percentile_thr']
+    voxel_thr = rtRSA_obj.searchlight_config['min_voxel_number']
+    roi_coords = rtRSA_obj.func_coords.astype(int)
+    func_dim = rtRSA_obj.vol_dim
+    model_rdm = rtRSA_obj.modelRDM
+    data = np.array(rtRSA_obj.base_patterns) #n_observastions x n_voxels
+    
+    #create 3D mask from functional coordinates
+    mask = np.zeros(func_dim) 
+    for coord in roi_coords:
+        mask[coord[0],coord[1],coord[2]]=1
+        
+        
+    print('Computing seed neighborhoods within the given mask...')
+    neighbors, search_sizes, rows, mask_coords = get_searchlight_neighbors(mask, radius=int(radius), shape = search_shape) 
+    print('Done.')
+    # compute RDM for each searchlight
+    RDMs = get_serchlight_RDMs(data,rows)
+    
+    # compare RMDs with model RDM
+    metric_vol = compare_model_RDM(RDMs, upper_tri(model_rdm), rows, mask, 
+                                         mask_coords, comp_type=search_mode, metric = 'Spearman')
+    
+    metric_flatten = metric_vol[np.where(mask==1)].ravel()
+
+    
+    rho_thr = np.percentile(metric_flatten, int(perc_thr))
+    num_vox = np.sum(metric_flatten >= rho_thr)
+    
+    fig = plt.figure()
+    #sns.distplot(eval_score)
+    sns.histplot(metric_flatten, kde=True,alpha = 0.2)
+    plt.title('Distributions of correlations ('+search_mode+')', size=18)
+    plt.ylabel('Occurance', size=18)
+    plt.xlabel('Spearman', size=18)
+    plt.axvline(x=rho_thr, ymin=0, ymax = 5, color='r')
+    plt.text(rho_thr+0.05,300,'%sth percentile \nrho = %.2f \nNum voxels: %d' % (perc_thr,rho_thr,num_vox) ,fontsize = 14)
+    sns.despine()
+    plt.show()
+    out_file = rtRSA_obj.sub_dir+'/spearmen_dist_thr'+str(np.round(rho_thr,2))+'_'+radius+'vox_'+search_shape+'_'+search_mode+'.jpg'
+    fig.savefig(out_file,bbox_inches='tight')
+    
+    #MAYBE NOT NEEDED HERE BUT AFTER CC3D
+    #retain at least voxel_thr voxels
+    if num_vox < voxel_thr:
+        
+        #change rho_thr to retain at least voxel_thr voxels
+        idx_sort = np.argsort(metric_flatten)
+        rho_thr = metric_flatten[idx_sort[voxel_thr-1]]        
+    
+    sel_patterns = data[:,metric_flatten>=rho_thr]
+    RDM = np.corrcoef(sel_patterns)
+    
+    plot_rdm(RDM,rtRSA_obj.conditions,'RDM searchlight mask, thr = %.2f' %rho_thr,
+         rtRSA_obj.sub_dir+'/RDM_searchlight_'+radius+'vox_thr'+str(np.round(rho_thr,2))+'_'+search_shape+'_'+search_mode+'.jpg')
+    
+    #add connected component computation on the final trhesholded map
+    #build 3D mask from selected voxels
+    
+    sel_pos_rho_mask = np.copy(mask)
+    sel_pos_rho_mask[metric_vol < rho_thr] = 0
+
+    # remove clusters < min_cluster_size voxels  
+    labels_out = cc3d.connected_components(sel_pos_rho_mask, connectivity = 26, delta=0) #return a 3D volume where each cluster as a label (1,..n)
+    comp_size = []
+    
+    #get size of each detected cluster
+    for i in range(1,len(np.unique(labels_out))):
+        comp_size.append(np.sum(labels_out==i))
+    
+    comp_size = np.array(comp_size)
+    idx = np.where(comp_size <int(cluster_thr))[0]+1     
+    
+    # eliminate small clusters from pos_rho_mask 
+    #retain at least voxel_thr voxels
+    k=0
+    while (np.sum(sel_pos_rho_mask) - np.sum(labels_out == idx[k])) >= voxel_thr and k < len(idx):
+            sel_pos_rho_mask[np.where(labels_out == idx[k])]=0
+            k+=1
+    
+    #TO DO: add a message for the user specifying info about searchlight outputs   
+    
+    #compute RDM from patterns extracted from the selected voxels
+    metric_vol_sel = metric_vol*sel_pos_rho_mask
+    metric_flatten = metric_vol_sel[np.where(mask == 1)].ravel()
+    sel_patterns_cc = data[:, metric_flatten != 0]
+    RDM = np.corrcoef(sel_patterns_cc)
+    
+    plot_rdm(RDM, rtRSA_obj.conditions,'RDM searchlight mask cc, thr = %.2f\n Num voxels %d' %(rho_thr,np.sum(metric_flatten!=0)),
+             rtRSA_obj.sub_dir+'/RDM_searchlight_cc'+cluster_thr+'vox_'+radius+'vox_thr'+str(np.round(rho_thr,2))+'_'+search_shape+'_'+search_mode+'.jpg')
+    
+    #save rdm and new transformed patterns 
+    rtRSA_obj.RDM.append(RDM) #the original rtRSA_obj is also updated
+    rtRSA_obj.sel_base_patterns.append(sel_patterns_cc) #the original rtRSA_obj is also updated
+    
+    #save new coordinates as roi file
+    sel_func_coords = np.array(zip(np.where(metric_vol_sel != 0)))
+    rtRSA_obj.sel_func_coords.append(sel_func_coords)
+    
+    write_roi(sel_func_coords,rtRSA_obj.sub_dir+'/emomask_selected_voxels.roi')
+    
+    print('ROI saved.')
+    
+    
+    
+    
         
         
 

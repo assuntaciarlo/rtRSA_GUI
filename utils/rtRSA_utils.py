@@ -59,8 +59,8 @@ class rtRSA_data():
         [f.write('%s\n' % item) for item in self.conditions]
              
         #save functional coordinates
-        np.savetxt(path+'/func_coord.fnc',self.func_coords.astype(int),fmt='%i')
-        np.savetxt(path+'/sel_func_coord.fnc',self.sel_func_coords.astype(int),fmt='%i')
+        np.savetxt(path+'/func_coord.fnc',self.func_coords,fmt='%i')
+        np.savetxt(path+'/sel_func_coord.fnc',self.sel_func_coords,fmt='%i')
 
         #save searchlight settings
         with open(path+'/searchlight.cfg','w') as f:
@@ -84,13 +84,13 @@ class rtRSA_data():
         with open(path+'/stimuli.cnd','r') as f:
             self.conditions = [line.rstrip() for line in f.readlines()]
        
-        self.base_patterns = np.loadtxt(path+'/base_patterns.tvals')
-        self.func_coords = np.loadtxt(path+'/func_coord.fnc')
-        self.vol_dim = sub_data['vol_dim']   
+        self.base_patterns = list(np.loadtxt(path+'/base_patterns.tvals'))
+        self.func_coords = np.loadtxt(path+'/func_coord.fnc').astype(int)
+        self.vol_dim = sub_data['vol_dim']  
         self.modelRDM = np.loadtxt(path+'/modelRDM.mat')
         self.searchlight_config = json.load(open(path+'/searchlight.cfg'))
-        self.sel_func_coords = np.loadtxt(path+'/sel_func_coord.fnc')
-        self.sel_base_patterns = np.loadtxt(path+'/sel_base_patterns.tvals')
+        self.sel_func_coords = np.loadtxt(path+'/sel_func_coord.fnc').astype(int)
+        self.sel_base_patterns = list(np.loadtxt(path+'/sel_base_patterns.tvals'))
         self.RDM = np.loadtxt(path +'/RDM.mat')
         
         return self

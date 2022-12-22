@@ -27,10 +27,9 @@ class Window(QMainWindow):
         QMainWindow.__init__(self, parent)
         self.showed = 0
         self.setWindowTitle("rtRSA GUI")
-        #self.resize()
-        self.setFixedSize(900, 200)
+        self.resize(900, 200)
         self.create_main_frame()
-         
+        self.setWindowFlags(self.windowFlags() & ~Qt.WindowMaximizeButtonHint)
         
     def initialize_rtRSA_obj(self):
         
@@ -57,6 +56,7 @@ class Window(QMainWindow):
             #load previuosly created rtRSA object
             self.rtRSA_obj = rtRSA_obj.load(self.sub_dir)
             self.usrMsg1.setText('rtRSA object '+sub_id+' has been loaded.')
+            self.button4.setEnabled(True) #enable voxels selection
             
         else:
             
@@ -66,12 +66,13 @@ class Window(QMainWindow):
                 
             self.rtRSA_obj = rtRSA_obj.save(self.sub_dir)     
             self.usrMsg1.setText("rtRSA object has been created in "+self.sub_dir)
+            
                       
         
         #enable buttons for the next steps
         self.button2.setEnabled(True) #enable t-values extraction
         self.button3.setEnabled(True) #enable functional coordinates update
-      
+             
         
     def extract_tvalues(self):
     
@@ -194,6 +195,7 @@ class Window(QMainWindow):
     def create_main_frame(self):
         
         self.main_frame = QWidget()
+        #self.resize(900, 200)
         
         hbox = QHBoxLayout()
         hbox.setDirection(QBoxLayout.LeftToRight)
@@ -250,8 +252,7 @@ class Window(QMainWindow):
         hbox1.addStretch()
         hbox2.addWidget(self.button2)
         hbox2.addStretch()
-        
-        
+                
         #update functional coords
         self.button3 = QPushButton("Change functional coordinates",self)
         self.button3.setEnabled(False) #start with this button disabled
@@ -260,8 +261,7 @@ class Window(QMainWindow):
         
         hbox3 = QHBoxLayout()
         hbox3.setDirection(QBoxLayout.LeftToRight) 
-        
-        
+                
         self.usrMsg3 = QLabel(self)
         self.usrMsg3.setText('')
         hbox3.addWidget(self.usrMsg3)
@@ -272,7 +272,7 @@ class Window(QMainWindow):
         self.usrMsg4.setText('')
         self.button4 = QPushButton("Run voxels selection",self)
         self.button4.setEnabled(False) #start with this button disabled
-        self.button4.clicked.connect(lambda: searchlight(self.rtRSA_obj,self.ursMsg4))
+        self.button4.clicked.connect(lambda: searchlight(self.rtRSA_obj, self.usrMsg4))
         hbox4.addWidget(self.button4)
         hbox4.addStretch()
         hbox4.addWidget(self.usrMsg4)
@@ -282,14 +282,18 @@ class Window(QMainWindow):
         vbox.addLayout(hbox1)
         vbox.addLayout(hbox2)
         vbox.addLayout(hbox3)      
-        vbox.addLayout(hbox4)      
-
+        vbox.addLayout(hbox4)    
         
-        self.main_frame.setLayout(vbox)        
-        self.setCentralWidget(self.main_frame)
+
+        self.main_frame.setLayout(vbox)  
+        self.scrollArea = QScrollArea()
+        self.scrollArea.setWidget(self.main_frame)
+        self.scrollArea.setWidgetResizable(True)
+        self.setCentralWidget(self.scrollArea)
         
         #save rtRSA object on closing
         app.aboutToQuit.connect(self.save_on_quit) #Maybe too late, change exit condition to include cancel option!!!
+
 
 if __name__ == "__main__":
     app = QApplication([])
