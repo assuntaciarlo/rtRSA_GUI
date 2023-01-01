@@ -2,7 +2,7 @@
 """
 Created on Wed Jun 15 11:06:08 2022
 
-@author: assun
+@author: aciarlo@unisa.it
 """
 
 
@@ -12,16 +12,25 @@ import matplotlib.pyplot as plt
 
 
 
-def write_roi(out_roi_file,coords):
+def write_roi(filename, coords):
+    '''
+
+    Parameters
+    ----------
+    filenames : string
+        output filename
+    coords : numpy array
+        functional coordinates 
+
+    Returns
+    -------
+    None.
+
+    '''
     
-    temp_roi_file = 'D:/DataAachen/temp.roi'
-   
+    #to be sure that the coordinates are int
+    coords = coords.astype(int)
     
-    # Read non-empty lines of the input text file
-    with open(temp_roi_file, 'r') as f:
-       lines = [line for line in f]
-       
-       
     from_slice = min(coords[:,2]) + 1 
     left = min(coords[:,0]) + 1 
     right = max(coords[:,0]) + 2
@@ -29,22 +38,33 @@ def write_roi(out_roi_file,coords):
     bottom = max(coords[:,1]) + 2
     num_voxels = coords.shape[0]
     
-    #FromSlice
-    lines[11] = lines[11][:-3]+str(from_slice)+'\n'
-    #Left
-    lines[12] = lines[12][:-3]+str(left)+'\n'
-    #Right
-    lines[13] = lines[13][:-3]+str(right)+'\n'
-    #Top
-    lines[14] = lines[14][:-3]+str(top)+'\n'
-    #Bottom
-    lines[15] = lines[15][:-3]+str(bottom)+'\n'
-    #NrOfVoxels
-    lines[16] = lines[16][:-3]+str(num_voxels)+'\n'
-    
-    with open(out_roi_file, 'w') as f:
-        for line in lines:
-            f.write(line)
+    # Read non-empty lines of the input text file
+    with open(filename, 'w') as f:
+      
+        f.write("FileVersion:           5\n")
+        f.write("\n")
+        
+        
+        f.write("SaveVoxelsInROIs:      1\n")
+        f.write("\n")
+        
+        f.write("SaveSortedVoxelList:   0\n")
+        f.write("\n")
+        
+        f.write("SaveROIMaxPSC:         0\n")
+        f.write("\n")
+        
+        f.write("NrOfTCPlots:           1\n")
+        f.write("\n")
+        
+        f.write("NrOfTCs:               1\n")
+        f.write("FromSlice:             {}\n".format(from_slice))
+        f.write("Left:                  {}\n".format(left))
+        f.write("Right:                 {}\n".format(right))
+        f.write("Top:                   {}\n".format(top))
+        f.write("Bottom:                {}\n".format(bottom))
+        f.write("NrOfVoxels:            {}\n".format(num_voxels))
+
         
         for c in coords:
             f.write(' '+str(c[0])+'  '+str(c[1])+'  '+str(c[2])+'\n')
@@ -53,14 +73,31 @@ def write_roi(out_roi_file,coords):
         
         
 
-def read_roi(roi_file):      
+def read_roi(filename): 
+    
+    '''
+
+    Parameters
+    ----------
+    filenames : string
+        output filename
+
+    Returns
+    -------
+    coords : numpy array
+        functional coordinates
+    
+
+    '''     
     
     
-    with open(roi_file, 'r') as f:
+    with open(filename, 'r') as f:
        lines = [line for line in f] 
     coords = []
     for i in range(17,len(lines)-1):
        coords.append(np.array(lines[i][1:-1].split('  ')).astype(int))
     
-    return np.array(coords), lines   
-       
+    return np.array(coords)   
+
+
+

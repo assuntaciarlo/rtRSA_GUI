@@ -117,5 +117,6 @@ def plot_rdm(rdm,cond,title,outfile=None):
     plt.setp(ax.get_xticklabels(), rotation=30, ha="right",
              rotation_mode="anchor")
     annotate_heatmap(im,rdm, "{x:.2f}",textcolors=('k','k'))
+    plt.show()
     if outfile is not None:
         plt.savefig(outfile,bbox_inches='tight')

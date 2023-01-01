@@ -1,0 +1,5 @@
+TO DO:
+
+- add log file of all user actions
+- print verbose logging info on the terminal for further check
+- avoid crashing when TBV network plugin is off (e.g., adding try-except statement)

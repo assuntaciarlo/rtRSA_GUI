@@ -67,8 +67,6 @@ class Window(QMainWindow):
             self.rtRSA_obj = rtRSA_obj.save(self.sub_dir)     
             self.usrMsg1.setText("rtRSA object has been created in "+self.sub_dir)
             
-                      
-        
         #enable buttons for the next steps
         self.button2.setEnabled(True) #enable t-values extraction
         self.button3.setEnabled(True) #enable functional coordinates update
@@ -272,7 +270,7 @@ class Window(QMainWindow):
         self.usrMsg4.setText('')
         self.button4 = QPushButton("Run voxels selection",self)
         self.button4.setEnabled(False) #start with this button disabled
-        self.button4.clicked.connect(lambda: searchlight(self.rtRSA_obj, self.usrMsg4))
+        self.button4.clicked.connect(lambda: searchlight(self.rtRSA_obj, self.usrMsg4, self.sub_dir))
         hbox4.addWidget(self.button4)
         hbox4.addStretch()
         hbox4.addWidget(self.usrMsg4)
