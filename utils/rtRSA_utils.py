@@ -10,6 +10,8 @@ import numpy as np
 from expyriment_stash.extras.expyriment_io_extras import tbvnetworkinterface
 import os, pickle
 import json
+from sklearn.manifold import MDS
+
 
 class rtRSA_data():
     
@@ -44,11 +46,16 @@ class rtRSA_data():
         self.sel_base_patterns = []
         #representational dissimilarity matrix
         self.RDM = []
+        #coordinates of the RS
+        self.RS_coords = []
       
     def save(self,path):
         
         #save RDM
         np.savetxt(path +'/RDM.mat',self.RDM)
+        
+        #save RS coordinates
+        np.savetxt(path +'/RS_coords.rcd',self.RS_coords)
         
         #save t values of the base patterns
         np.savetxt(path+'/base_patterns.tvals',self.base_patterns)
@@ -92,6 +99,7 @@ class rtRSA_data():
         self.sel_func_coords = np.loadtxt(path+'/sel_func_coord.fnc').astype(int)
         self.sel_base_patterns = list(np.loadtxt(path+'/sel_base_patterns.tvals'))
         self.RDM = np.loadtxt(path +'/RDM.mat')
+        self.RS_coords = np.loadtxt(path+'/RS_coords.rcd')
         
         return self
     
@@ -102,6 +110,54 @@ class rtRSA_data():
         self.base_patterns = [self.base_patterns[idx] for idx in idx_sort]
         
     
+    def mds(self):
+            """                                                                                       
+            Modern multidimensional scaling (MDS)                                                  
+                                                                                                       
+            Parameters                                                                                
+            ----------                                                                                
+            self.RDM : (n, n) array                                                                          
+                Symmetric distance matrix.
+        
+            self.n_comp : int
+                Number of components requested
+                                                                    
+                                                                                                       
+            Returns                                                                                   
+            -------                                                                                   
+            self.RS_coords : (n, p) array                                                                          
+                Configuration matrix. Each column represents a dimension. Only the                    
+                p dimensions corresponding to positive eigenvalues of B are returned.                 
+                Note that each dimension is only determined up to an overall sign,                    
+                corresponding to a reflection.   
+    
+            self.RS_inv_mat : None                                                                            
+                This output is not given by this scaling. The future projections
+                will happen via optimization procedure.                                                     
+                                                                                                                                                                     
+                                                                                                       
+            """
+            
+            #create the embedding for n components
+            mds = MDS(dissimilarity='precomputed',
+                      n_components=2, random_state=0)
+            #transofrm the RDM in the embedding space
+            #the algotrithm is initialized with the coordinates found with the 
+            #cmdscale (classical mds)
+            self.RS_coords = mds.fit_transform(self.RDM)#, init=self.cmdscale())
+            #print(self.RS_coords)
+            # self.RS_coords = mds.fit_transform(self.RDM)
+            # self.RS_coords = mds.fit_transform(self.base_stimuli)
+    
+            #print(mds.dissimilarity_matrix_)
+    
+            #self.RS_inv_mat = np.empty((1,2))
+            #self.stress = mds.stress_
+            #print('Stress: ', mds.stress_)
+            
+        
+            
+        
 
         
 

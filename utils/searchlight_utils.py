@@ -278,20 +278,20 @@ def compare_model_RDM(RDMs, model_RDM, rows, mask, mask_coords, comp_type='mean'
     else:
         raise ValueError('Saving mode for metric can be only "center" or "mean"')
         
-def tval_masking(data,mask,roi_coords):
+def tval_masking(data,mask,roi_coords,mask_thr,cluster_thr):
     
     '''
     further masking based on activity level of the experimental conditions
     
     '''
     #eliminate 25% of voxels with lowest activity level
-    num_excluded_voxels = np.round(50*data.shape[1]/100).astype(int)
+    num_excluded_voxels = np.round(mask_thr*data.shape[1]/100).astype(int)
     
     temp_mask = np.ones(data.shape)
     
     for i,pattern in enumerate(data):
         
-        idx = np.argsort(pattern) # sort in ascending order
+        idx = np.argsort(abs(pattern)) # sort in ascending order, abs -> like F-map
         idx = idx[:num_excluded_voxels]
         temp_mask[i,idx]=0
        
@@ -302,22 +302,23 @@ def tval_masking(data,mask,roi_coords):
         
     #check searchlight dimensions to avoid single values, only needed is tval_masking is used
     #since the initial mask might be not always fully connected
-    mask, final_mask = remove_dust(mask,roi_coords[np.logical_not(final_mask),:])
+    new_mask, final_new_mask = remove_dust(mask,roi_coords[np.logical_not(final_mask),:],cluster_thr)
     
     print('Initial mask size (after tvals thresholding): ', np.sum(mask).astype(int))
     
-    return mask, data[:,final_mask]
+    return new_mask, data[:,final_new_mask]
 
-def remove_dust(mask, coords_to_delete, min_size=1):
+def remove_dust(mask, coords_to_delete, min_size):
     
     '''
-    revome cluster of comp_size from the initial mask if not fully connected
+    revome clusters of size lower than min_size from the initial mask if not fully connected or already contains small clusters
 
     '''
     new_mask = mask.copy()
     for coord in coords_to_delete:
         new_mask[coord[0],coord[1],coord[2]]=0
-        
+    
+    #connectivity 6 otherwise we can't use a 1 radius searchlight
     labels_out = cc3d.connected_components(new_mask, connectivity = 6, delta=0) #return a 3D volume where each cluster as a label (1,..n)
     comp_size = []
     
@@ -325,11 +326,24 @@ def remove_dust(mask, coords_to_delete, min_size=1):
     for i in range(1,len(np.unique(labels_out))):
         comp_size.append(np.sum(labels_out==i))
     
+    #NOTE: this has to be ALWAYS TRUE check if  
     comp_size = np.array(comp_size)
-    idx = np.where(comp_size <= min_size)[0]+1     
+    idx = np.where(comp_size <= 3)[0]+1   #at least 3 6-connected voxels to use pearson without having nan   
     
-    # eliminate small clusters from pos_rho_mask 
-    #retain at least voxel_thr voxels
+    for i in idx:
+        new_mask[np.where(labels_out == i)]=0
+    
+    #further remove small clusters
+    labels_out = cc3d.connected_components(new_mask, connectivity = 26, delta=0) #return a 3D volume where each cluster has a label (1,..n)
+    comp_size = []
+    
+    #get size of each detected cluster
+    for i in range(1,len(np.unique(labels_out))):
+        comp_size.append(np.sum(labels_out==i))
+    
+    comp_size = np.array(comp_size)
+    idx = np.where(comp_size <= min_size)[0]+1
+    
     for i in idx:
         new_mask[np.where(labels_out == i)]=0
     
@@ -349,6 +363,7 @@ def searchlight(rtRSA_obj, msg, sub_dir):
     cluster_thr = rtRSA_obj.searchlight_config['min_cluster_size']
     voxel_thr = rtRSA_obj.searchlight_config['min_voxel_number']
     metric = rtRSA_obj.searchlight_config['metric']
+    univ_mask_thr = rtRSA_obj.searchlight_config['univ_mask_thr']
     roi_coords = rtRSA_obj.func_coords.astype(int)
     func_dim = rtRSA_obj.vol_dim
     model_rdm = rtRSA_obj.modelRDM
@@ -359,7 +374,7 @@ def searchlight(rtRSA_obj, msg, sub_dir):
         
     # further masking based on activity level of the experimental conditions
     if rtRSA_obj.searchlight_config['univariate_masking']:
-        mask, data = tval_masking(data,mask,roi_coords)
+        mask, data = tval_masking(data,mask,roi_coords,univ_mask_thr,cluster_thr)
     else:
         for coord in roi_coords:
             mask[coord[0],coord[1],coord[2]]=1
@@ -383,15 +398,13 @@ def searchlight(rtRSA_obj, msg, sub_dir):
     num_vox = np.sum(metric_flatten >= rho_thr)
     
     fig = plt.figure()
-    #sns.distplot(eval_score)
-    sns.histplot(metric_flatten, kde=True,alpha = 0.2)
+    s = sns.histplot(metric_flatten, kde=True,alpha = 0.2)
     plt.title('Distributions of correlations ('+search_mode+')', size=18)
     plt.ylabel('Occurance', size=18)
     plt.xlabel(metric, size=18)
     plt.axvline(x=rho_thr, ymin=0, ymax = 5, color='r')
-    
-    #TO DO: generalize text position
-    plt.text(rho_thr+0.05,300,'%sth percentile \nrho = %.2f \nNum voxels: %d' % (perc_thr,rho_thr,num_vox) ,fontsize = 14)
+    y=np.max(s.lines[0].get_ydata())/2
+    plt.text(rho_thr+0.05,y,'%sth percentile \nrho = %.2f \nNum voxels: %d' % (perc_thr,rho_thr,num_vox) ,fontsize = 14)
     sns.despine()
     plt.show()
     out_file = sub_dir+'/metric_dist_thr'+str(np.round(rho_thr,2))+'_'+str(radius)+'vox_'+search_shape+'_'+search_mode+'.jpg'
@@ -455,7 +468,7 @@ def searchlight(rtRSA_obj, msg, sub_dir):
              sub_dir+'/RDM_searchlight_cc'+str(cluster_thr)+'vox_'+str(radius)+'vox_thr'+str(np.round(rho_thr,2))+'_'+search_shape+'_'+search_mode+'.jpg')
     
     #save rdm and new transformed patterns 
-    rtRSA_obj.RDM = RDM #the original rtRSA_obj is also updated
+    rtRSA_obj.RDM = 1-RDM #the original rtRSA_obj is also updated
     rtRSA_obj.sel_base_patterns = sel_patterns_cc #the original rtRSA_obj is also updated
     
     #save new coordinates as roi file

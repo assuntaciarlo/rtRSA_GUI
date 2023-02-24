@@ -6,9 +6,7 @@ Created on Wed Jun 15 11:06:08 2022
 """
 
 
-import nibabel as nib
 import numpy as np
-import matplotlib.pyplot as plt
 
 
 

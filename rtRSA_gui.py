@@ -15,9 +15,12 @@ import os, sys, pickle
 from functools import partial
 from utils.rtRSA_utils import rtRSA_data
 from utils.searchlight_utils import searchlight
+from utils.extrasession_coreg import extrasession_coreg
+from utils.run_NF import run_NF
 from expyriment_stash.extras.expyriment_io_extras import tbvnetworkinterface
 import numpy as np
 from time import sleep
+from utils.roi_extrasession_utils import create_extrasession_roi
 
 
 class Window(QMainWindow):
@@ -27,15 +30,21 @@ class Window(QMainWindow):
         QMainWindow.__init__(self, parent)
         self.showed = 0
         self.setWindowTitle("rtRSA GUI")
-        self.resize(900, 200)
+        self.resize(900, 400)
+        self.top = 300
+        self.left = 800
+        self.width = 900
+        self.height = 400
+        self.setGeometry(self.left, self.top, self.width, self.height)
         self.create_main_frame()
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowMaximizeButtonHint)
+        #self.setWindowIcon(QtGui.QIcon(""))
         
     def initialize_rtRSA_obj(self):
         
         # get current subject folder from TBV
         tbv = tbvnetworkinterface.TbvNetworkInterface('localhost',55555)
-        # get TBV watch folder 
+        # get TBV target folder 
         tbv_target_folder =  tbv.get_target_folder()[0]
     
         sub_id = self.sub_id.text()
@@ -55,8 +64,14 @@ class Window(QMainWindow):
             
             #load previuosly created rtRSA object
             self.rtRSA_obj = rtRSA_obj.load(self.sub_dir)
-            self.usrMsg1.setText('rtRSA object '+sub_id+' has been loaded.')
-            self.button4.setEnabled(True) #enable voxels selection
+            
+            if sub_id == self.name:
+                #check if the current sub_id matches the name of the rtRSA_obj TBV is pointing to
+                self.usrMsg1.setText('rtRSA object '+self.name+' has been loaded.')
+                self.button4.setEnabled(True) #enable voxels selection
+            else:
+                self.usrMsg1.setStyleSheet("color: red;")
+                self.usrMsg1.setText("Sub ID error: user specified ID doesn't match the rtRSA_obj TBV is pointing to!" )
             
         else:
             
@@ -174,6 +189,20 @@ class Window(QMainWindow):
             self.usrMsg3.setStyleSheet("color: red;")
             sleep(0.5)
             self.usrMsg3.setText("No ROI available!")
+            
+    def run_extrasession_coreg(self,ser1,ser2):
+        
+        ses1_dcm_dir = str(QFileDialog.getExistingDirectory(self, "Select the dicom directory of the 1st session"))
+        extrasession_coreg(ses1_dcm_dir,ser1.text(),ser2.text())
+        
+    def run_extrasession_roi_creation(self):
+        
+        create_extrasession_roi(self.sub_dir, self.rtRSA_obj)
+        
+    @pyqtSlot()
+    def on_text_changed(self):
+        self.button5.setEnabled(bool(self.ser1.text()) and bool(self.ser2.text()))
+
                
     def save_on_quit(self):
         
@@ -185,7 +214,7 @@ class Window(QMainWindow):
             self.rtRSA_obj.save(self.sub_dir)
             print('rtRSA outputs saved to folder: '+ self.sub_dir)
             app.quit()
-        elif reply ==QMessageBox.Discard:
+        elif reply == QMessageBox.Discard:
             app.quit()
         
         
@@ -193,7 +222,8 @@ class Window(QMainWindow):
     def create_main_frame(self):
         
         self.main_frame = QWidget()
-        #self.resize(900, 200)
+        
+        #------------------- Initialize/load rtRSA object --------------------# 
         
         hbox = QHBoxLayout()
         hbox.setDirection(QBoxLayout.LeftToRight)
@@ -222,6 +252,15 @@ class Window(QMainWindow):
         
         hbox1.addWidget(self.usrMsg1)
         
+        vbox1 = QVBoxLayout()
+        vbox1.addLayout(hbox)
+        vbox1.addLayout(hbox1)
+        group1 = QGroupBox('')
+        group1.setLayout(vbox1)
+    
+        
+        #------------------------ Extract contrast maps ----------------------# 
+
         hbox2 = QHBoxLayout()
         hbox2.setDirection(QBoxLayout.LeftToRight)
         
@@ -244,19 +283,18 @@ class Window(QMainWindow):
         
         hbox2.addWidget(voiLabel)
         hbox2.addWidget(self.voi)
-        hbox1.addStretch()
+        hbox2.addStretch()
         hbox2.addWidget(ctrLabel)
         hbox2.addWidget(self.ctr)
-        hbox1.addStretch()
+        hbox2.addStretch()
         hbox2.addWidget(self.button2)
         hbox2.addStretch()
                 
         #update functional coords
-        self.button3 = QPushButton("Change functional coordinates",self)
+        self.button3 = QPushButton("Change Functional Coordinates",self)
         self.button3.setEnabled(False) #start with this button disabled
         self.button3.clicked.connect(self.update_functional_coords)
         hbox2.addWidget(self.button3)
-        
         hbox3 = QHBoxLayout()
         hbox3.setDirection(QBoxLayout.LeftToRight) 
                 
@@ -264,24 +302,100 @@ class Window(QMainWindow):
         self.usrMsg3.setText('')
         hbox3.addWidget(self.usrMsg3)
         
+        vbox2 = QVBoxLayout()
+        vbox2.addLayout(hbox2)
+        vbox2.addLayout(hbox3)
+        group2 = QGroupBox('')
+        group2.setLayout(vbox2)
+        
+        #------------------------- Run Voxels selection ----------------------# 
+        
+        
         hbox4 = QHBoxLayout()
+        
         hbox4.setDirection(QBoxLayout.LeftToRight)
         self.usrMsg4 = QLabel(self)
         self.usrMsg4.setText('')
-        self.button4 = QPushButton("Run voxels selection",self)
+        self.button4 = QPushButton("Run Voxels Selection",self)
         self.button4.setEnabled(False) #start with this button disabled
         self.button4.clicked.connect(lambda: searchlight(self.rtRSA_obj, self.usrMsg4, self.sub_dir))
         hbox4.addWidget(self.button4)
         hbox4.addStretch()
         hbox4.addWidget(self.usrMsg4)
         
-        vbox = QVBoxLayout()
-        vbox.addLayout(hbox)
-        vbox.addLayout(hbox1)
-        vbox.addLayout(hbox2)
-        vbox.addLayout(hbox3)      
-        vbox.addLayout(hbox4)    
+        vbox3 = QVBoxLayout()
+        vbox3.addLayout(hbox4)
+        group3 = QGroupBox('')
+        group3.setLayout(vbox3)
+         
+        #----------------------- Extra-session alignment ---------------------# 
+
+        hbox5 = QHBoxLayout()
+        hbox5.setDirection(QBoxLayout.LeftToRight)
+
+        ser1_label = QLabel(self)
+        ser1_label.setText('Session1 ref:')
+        self.ser1 = QLineEdit(self)
+        self.ser1.setValidator(QDoubleValidator(0,100,0))
+        self.ser1.setText('')
+        ser2_label = QLabel(self)
+        ser2_label.setText('Session2 ref:')
+        self.ser2 = QLineEdit(self)
+        self.ser2.setValidator(QDoubleValidator(0,100,0))
+        self.ser2.setText('')
+        self.ser1.textChanged.connect(self.on_text_changed)
+        self.ser2.textChanged.connect(self.on_text_changed)
+        self.button5 = QPushButton("Extra-session Coregistration",self)
+        self.button5.setEnabled(False)
+        self.button5.clicked.connect(lambda: self.run_extrasession_coreg(self.ser1,self.ser2))
+        self.button6 = QPushButton("Extra-session Roi Creation",self)
+        self.button6.setEnabled(True) #start with this button disabled
+        self.button6.clicked.connect(self.run_extrasession_roi_creation)
         
+        
+        hbox5.addWidget(ser1_label)
+        hbox5.addWidget(self.ser1)
+        hbox5.addStretch()
+        hbox5.addWidget(ser2_label)
+        hbox5.addWidget(self.ser2)
+        hbox5.addStretch()
+        hbox5.addWidget(self.button5)
+        hbox5.addStretch()
+        hbox5.addWidget(self.button6)
+        hbox5.addStretch()
+        
+        vbox4 = QVBoxLayout()
+        vbox4.addLayout(hbox5)
+        group4 = QGroupBox('')
+        group4.setLayout(vbox4)
+
+        #-------------------------- Run Neurofeedback ------------------------# 
+        
+        hbox6 = QHBoxLayout()
+        hbox6.setDirection(QBoxLayout.LeftToRight)
+        
+        self.button7 = QPushButton("Run Neurofeedback",self)
+        self.button7.setEnabled(True) #start with this button disabled
+        self.button7.clicked.connect(run_NF)
+        
+        
+        hbox6.addStretch()
+        hbox6.addWidget(self.button7)
+        hbox6.addStretch()
+        
+        vbox5 = QVBoxLayout()
+        vbox5.addLayout(hbox6)
+        group5 = QGroupBox('')
+        group5.setLayout(vbox5)
+        
+        #-------------------------- Set window layout ------------------------#
+
+        vbox = QVBoxLayout()
+        vbox.addWidget(group1)
+        vbox.addWidget(group2)
+        vbox.addWidget(group3)
+        vbox.addWidget(group4)
+        vbox.addWidget(group5)
 
         self.main_frame.setLayout(vbox)  
         self.scrollArea = QScrollArea()
@@ -289,12 +403,51 @@ class Window(QMainWindow):
         self.scrollArea.setWidgetResizable(True)
         self.setCentralWidget(self.scrollArea)
         
+        
         #save rtRSA object on closing
         app.aboutToQuit.connect(self.save_on_quit) #Maybe too late, change exit condition to include cancel option!!!
 
+# Style settings
+
+qss = """
+
+QWidget { background: #404040;
+} 
+
+QMessageBox{ background: #2a2a2a}  
+ 
+QGroupBox{ 
+            background-color: #2a2a2a;
+            border: 2px solid  #2a2a2a;
+}
+
+QPushButton{
+            border: 0.5px solid black;
+            border-radius: 2px;
+            background-color: #404040;
+            font: 14px;
+            padding:6px;
+            color: #d2d2d5;
+}
+
+QLabel{     font: 14px; 
+            color: #d2d2d5;
+            background-color: #2a2a2a;
+}
+
+QLineEdit{  color: #d2d2d5 ;
+            font: 14px;
+            background: #640014;
+            border: 0px ;  
+            padding: 6px;
+}
+                   
+""" 
 
 if __name__ == "__main__":
     app = QApplication([])
+    # #set style
+    app.setStyleSheet(qss)
     window = Window()
     window.show()
     sys.exit(app.exec())
