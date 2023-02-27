@@ -30,17 +30,20 @@ class Window(QMainWindow):
         QMainWindow.__init__(self, parent)
         self.showed = 0
         self.setWindowTitle("rtRSA GUI")
-        self.resize(900, 400)
-        self.top = 300
-        self.left = 800
-        self.width = 900
-        self.height = 400
+        self.resize(600, 350)
+        self.top = 250
+        self.left = 500
+        self.width = 600
+        self.height = 350
         self.setGeometry(self.left, self.top, self.width, self.height)
         self.create_main_frame()
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowMaximizeButtonHint)
-        #self.setWindowIcon(QtGui.QIcon(""))
+        self.setWindowIcon(QtGui.QIcon(os.getcwd() + '/icon/l2.png'))
         
     def initialize_rtRSA_obj(self):
+
+        self.usrMsg1.setText(' ')
+
         
         # get current subject folder from TBV
         tbv = tbvnetworkinterface.TbvNetworkInterface('localhost',55555)
@@ -65,14 +68,14 @@ class Window(QMainWindow):
             #load previuosly created rtRSA object
             self.rtRSA_obj = rtRSA_obj.load(self.sub_dir)
             
-            if sub_id == self.name:
+            if sub_id == self.rtRSA_obj.name:
                 #check if the current sub_id matches the name of the rtRSA_obj TBV is pointing to
-                self.usrMsg1.setText('rtRSA object '+self.name+' has been loaded.')
+                self.usrMsg1.setText('rtRSA object '+self.rtRSA_obj.name+' has been loaded.')
                 self.button4.setEnabled(True) #enable voxels selection
             else:
                 self.usrMsg1.setStyleSheet("color: red;")
-                self.usrMsg1.setText("Sub ID error: user specified ID doesn't match the rtRSA_obj TBV is pointing to!" )
-            
+                self.usrMsg1.setText("Sub ID error: user specified ID doesn't match the rtRSA_obj TBV is pointing to ("+self.rtRSA_obj.name+")!" )
+                self.usrMsg1.setStyleSheet("color: #d2d2d5;")
         else:
             
             #check if the rtRSA output directory already exists
@@ -134,7 +137,6 @@ class Window(QMainWindow):
                 np.not_equal(coord_roi_voxels,self.rtRSA_obj.func_coords).all():
                 
                 self.usrMsg3.setStyleSheet("color: red;")
-                sleep(0.5)
                 self.usrMsg3.setText('The current ROI is different from the previous one!\n'\
                                      'Check the selected ROI or the TBV IntraSession Alignment settings.')
             else:
@@ -158,12 +160,10 @@ class Window(QMainWindow):
                 #sort patterns and conditions in alphabetic order
                 self.rtRSA_obj.sort_conditions()
                 self.rtRSA_obj.save(self.sub_dir) # NOTE: could be revoved if the save on exit works
-                self.usrMsg3.setStyleSheet("color: black;")
-                sleep(0.5)
+                self.usrMsg3.setStyleSheet("color: #d2d2d5;")
                 self.usrMsg3.setText('Extracted t-values for condition: '+ prj_name+'\nrtRSA object has been updated.')
         else:
             self.usrMsg3.setStyleSheet("color: red;")
-            sleep(0.5)
             self.usrMsg3.setText("Can't extract t-values. Check that the full GLM has been computed"+
                                  " and a ROI is loaded in TBV!")
             
@@ -182,12 +182,10 @@ class Window(QMainWindow):
         TBV.get_nr_of_rois()[0]>0: 
             coord_roi_voxels = np.array(TBV.get_all_coords_of_voxels_of_roi(int(self.voi.text()))[0]).astype(int)
             self.rtRSA_obj.func_coords = coord_roi_voxels
-            self.usrMsg3.setStyleSheet("color: black;")
-            sleep(0.5)
+            self.usrMsg3.setStyleSheet("color: #d2d2d5;")
             self.usrMsg3.setText("Functional coordinates has been updated.")
         else:
             self.usrMsg3.setStyleSheet("color: red;")
-            sleep(0.5)
             self.usrMsg3.setText("No ROI available!")
             
     def run_extrasession_coreg(self,ser1,ser2):
@@ -414,7 +412,9 @@ qss = """
 QWidget { background: #404040;
 } 
 
-QMessageBox{ background: #2a2a2a}  
+QMessageBox{ 
+			background: #2a2a2a;
+}  
  
 QGroupBox{ 
             background-color: #2a2a2a;
@@ -425,21 +425,29 @@ QPushButton{
             border: 0.5px solid black;
             border-radius: 2px;
             background-color: #404040;
-            font: 14px;
-            padding:6px;
+            font: 12px;
+            padding:4px;
             color: #d2d2d5;
 }
 
-QLabel{     font: 14px; 
+QPushButton:hover {
+    		background-color: #595959;
+}
+
+QPushButton:disabled {
+    		color: #6e6e6e;
+}
+
+QLabel{     font: 12px; 
             color: #d2d2d5;
             background-color: #2a2a2a;
 }
 
 QLineEdit{  color: #d2d2d5 ;
-            font: 14px;
+            font: 12px;
             background: #640014;
-            border: 0px ;  
-            padding: 6px;
+            border: 0.5px ;  
+            padding: 4px;
 }
                    
 """ 
