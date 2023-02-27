@@ -38,7 +38,7 @@ class Window(QMainWindow):
         self.setGeometry(self.left, self.top, self.width, self.height)
         self.create_main_frame()
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowMaximizeButtonHint)
-        #self.setWindowIcon(QtGui.QIcon(""))
+        self.setWindowIcon(QIcon("C:/Users/assun/OneDrive/Documenti/GitHub/rtRSA_GUI/icon/l2.png"))
         
     def initialize_rtRSA_obj(self):
         
