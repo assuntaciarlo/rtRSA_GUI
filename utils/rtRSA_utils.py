@@ -29,7 +29,7 @@ class rtRSA_data():
         self.name = sub_name
         #name of the base stimuli
         self.conditions = []
-        #t-values of the base stimuli (NrOfCoordinates X NrOfBaseStimuli)
+        #t-values of the base stimuli (NrOfBaseStimuli x NrOfCoordinates )
         self.base_patterns = []
         #coordinates of the ROI in the functional native space (FMR) from 
         #which the t-values of the base stimuli are extracted
@@ -42,7 +42,7 @@ class rtRSA_data():
         self.searchlight_config = json.load(open(os.getcwd()+'/searchlight.cfg'))
         #selected coordinates after searchlight
         self.sel_func_coords =[]
-        #t-values of the base stimuli after voxel selection (NrOfCoordinates X NrOfBaseStimuli)
+        #t-values of the base stimuli after voxels selection (NrOfBaseStimuli x NrOfCoordinates)
         self.sel_base_patterns = []
         #representational dissimilarity matrix
         self.RDM = []
@@ -104,6 +104,10 @@ class rtRSA_data():
         return self
     
     def sort_conditions(self):
+
+        '''
+        Sort conditions (and related patterns) in alphabetical order
+        '''
         
         idx_sort = np.argsort(self.conditions)
         self.conditions = [self.conditions[idx] for idx in idx_sort]
@@ -111,6 +115,7 @@ class rtRSA_data():
         
     
     def mds(self):
+
             """                                                                                       
             Modern multidimensional scaling (MDS)                                                  
                                                                                                        
@@ -143,18 +148,9 @@ class rtRSA_data():
                       n_components=2, random_state=0)
             #transofrm the RDM in the embedding space
             #the algotrithm is initialized with the coordinates found with the 
-            #cmdscale (classical mds)
+            #classical mds
             self.RS_coords = mds.fit_transform(self.RDM)#, init=self.cmdscale())
-            #print(self.RS_coords)
-            # self.RS_coords = mds.fit_transform(self.RDM)
-            # self.RS_coords = mds.fit_transform(self.base_stimuli)
-    
-            #print(mds.dissimilarity_matrix_)
-    
-            #self.RS_inv_mat = np.empty((1,2))
-            #self.stress = mds.stress_
-            #print('Stress: ', mds.stress_)
-            
+
         
             
         

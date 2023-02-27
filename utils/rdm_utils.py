@@ -70,6 +70,11 @@ def annotate_heatmap(im, data=None, valfmt="{x:.2f}",
     **kwargs
         All other arguments are forwarded to each call to `text` used to create
         the text labels.
+
+    Returns
+    ----------
+    texts 
+    
     """
 
     if not isinstance(data, (list, np.ndarray)):

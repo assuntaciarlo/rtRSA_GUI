@@ -43,18 +43,31 @@ class Window(QMainWindow):
         
     def initialize_rtRSA_obj(self):
 
+        '''
+        Initialization of the rtRSA object.
+        The location of the current working directory is taken from 
+        TBV. For each new participant, a folder 'rtRSA_output' is create under 
+        the TBVFiles folder to store the rtRSA outputs. If it already exists, the 
+        rtRSA object is loaded.
+
+        '''
+
         self.usrMsg1.setText(' ')
 
         
         # get current subject folder from TBV
-        tbv = tbvnetworkinterface.TbvNetworkInterface('localhost',55555)
+        try:
+            TBV = tbvnetworkinterface.TbvNetworkInterface('localhost',55555)
+        except:
+            self.usrMsg1.setStyleSheet("color: red;")
+            self.usrMsg1.setText('TBV connection failed: TBV network plug-in is not active!')
+            return
+
         # get TBV target folder 
-        tbv_target_folder =  tbv.get_target_folder()[0]
-    
-        sub_id = self.sub_id.text()
+        tbv_target_folder =  TBV.get_target_folder()[0]
         
-        #to save rtRSA output in the current wdir
-        #self.sub_dir = os.getcwd().replace('\\','/')+'/outdata/'+sub_id
+        # get subject ID from user input
+        sub_id = self.sub_id.text()
         
         # (assuming /....dicom_folder...../TBVFiles/TargetFolder/)
         idx =[i for i, x in enumerate(tbv_target_folder) if x == '/']
@@ -71,35 +84,35 @@ class Window(QMainWindow):
             
             if sub_id == self.rtRSA_obj.name:
                 #check if the current sub_id matches the name of the rtRSA_obj TBV is pointing to
+                self.usrMsg1.setStyleSheet("color: #d2d2d5;")
                 self.usrMsg1.setText('rtRSA object '+self.rtRSA_obj.name+' has been loaded.')
-                self.button4.setEnabled(True) #enable voxels selection
+                self.button4.setEnabled(True) # enable voxels selection
             else:
                 self.usrMsg1.setStyleSheet("color: red;")
                 self.usrMsg1.setText("Sub ID error: user specified ID doesn't match the rtRSA_obj TBV is pointing to ("+self.rtRSA_obj.name+")!" )
-                self.usrMsg1.setStyleSheet("color: #d2d2d5;")
+                
         else:
             
             #check if the rtRSA output directory already exists
             if not(os.path.exists(self.sub_dir)):
                 os.mkdir(self.sub_dir)
                 
-            self.rtRSA_obj = rtRSA_obj.save(self.sub_dir)     
+            self.rtRSA_obj = rtRSA_obj.save(self.sub_dir)
+            self.usrMsg1.setStyleSheet("color: #d2d2d5;")     
             self.usrMsg1.setText("rtRSA object has been created in "+self.sub_dir)
             
         #enable buttons for the next steps
         self.button2.setEnabled(True) #enable t-values extraction
-        self.button3.setEnabled(True) #enable functional coordinates update
-             
+        self.button3.setEnabled(True) #enable functional coordinates 
+        
+        
+        #enable all buttons here  
         
     def extract_tvalues(self):
     
         '''    
-        Parameters
-        ----------
-        
-        Returns
-        -------
-        None.
+        Extract t-values from TBV and update the rtRSA object.
+        Note: a ROI has to be loaded before the extraction request.
     
         '''
         
@@ -108,7 +121,12 @@ class Window(QMainWindow):
         #only for TBV on the localhost for now
         #TO DO: allow the user to specify a different ip for the TBV computer 
         
-        TBV = tbvnetworkinterface.TbvNetworkInterface('localhost',55555)
+        try:
+            TBV = tbvnetworkinterface.TbvNetworkInterface('localhost',55555)
+        except:
+            self.usrMsg3.setStyleSheet("color: red;")
+            self.usrMsg3.setText('TBV connection failed: TBV network plug-in is not active!')
+            return
         
         #get voi index from user input
         voi_idx = int(self.voi.text())
@@ -118,7 +136,7 @@ class Window(QMainWindow):
         if TBV.get_current_time_point()[0] == TBV.get_expected_nr_of_time_points()[0] and \
         TBV.get_nr_of_rois()[0]>0: 
             
-            #coordinates of voxels of the current loaded roi
+            #coordinates of voxels of the currently loaded roi
             coord_roi_voxels = np.array(TBV.get_all_coords_of_voxels_of_roi(voi_idx)[0]).astype(int)
             
             
@@ -178,7 +196,13 @@ class Window(QMainWindow):
 
         #TO DO: allow the user to specify a different ip for the TBV computer 
 
-        TBV = tbvnetworkinterface.TbvNetworkInterface('localhost',55555) 
+        try:
+            TBV = tbvnetworkinterface.TbvNetworkInterface('localhost',55555)
+        except:
+            self.usrMsg3.setStyleSheet("color: red;")
+            self.usrMsg3.setText('TBV connection failed: TBV network plug-in is not active!')
+            return
+
         if TBV.get_current_time_point()[0] == TBV.get_expected_nr_of_time_points()[0] and \
         TBV.get_nr_of_rois()[0]>0: 
             coord_roi_voxels = np.array(TBV.get_all_coords_of_voxels_of_roi(int(self.voi.text()))[0]).astype(int)
@@ -258,7 +282,7 @@ class Window(QMainWindow):
         group1.setLayout(vbox1)
     
         
-        #------------------------ Extract contrast maps ----------------------# 
+        #------------------------ Extract Contrast Maps ----------------------# 
 
         hbox2 = QHBoxLayout()
         hbox2.setDirection(QBoxLayout.LeftToRight)
@@ -307,7 +331,7 @@ class Window(QMainWindow):
         group2 = QGroupBox('')
         group2.setLayout(vbox2)
         
-        #------------------------- Run Voxels selection ----------------------# 
+        #------------------------- Run Voxels Selection ----------------------# 
         
         
         hbox4 = QHBoxLayout()
@@ -327,7 +351,7 @@ class Window(QMainWindow):
         group3 = QGroupBox('')
         group3.setLayout(vbox3)
          
-        #----------------------- Extra-session alignment ---------------------# 
+        #----------------------- Extra-session Alignment ---------------------# 
 
         hbox5 = QHBoxLayout()
         hbox5.setDirection(QBoxLayout.LeftToRight)
@@ -348,7 +372,7 @@ class Window(QMainWindow):
         self.button5.setEnabled(False)
         self.button5.clicked.connect(lambda: self.run_extrasession_coreg(self.ser1,self.ser2))
         self.button6 = QPushButton("Extra-session Roi Creation",self)
-        self.button6.setEnabled(True) #start with this button disabled
+        self.button6.setEnabled(False) #start with this button disabled
         self.button6.clicked.connect(self.run_extrasession_roi_creation)
         
         
@@ -387,7 +411,7 @@ class Window(QMainWindow):
         group5 = QGroupBox('')
         group5.setLayout(vbox5)
         
-        #-------------------------- Set window layout ------------------------#
+        #-------------------------- Set Window Layout ------------------------#
 
         vbox = QVBoxLayout()
         vbox.addWidget(group1)
@@ -423,7 +447,7 @@ QGroupBox{
 }
 
 QPushButton{
-            border: 0.5px solid black;
+            border: 1px solid black;
             border-radius: 2px;
             background-color: #404040;
             font: 12px;
@@ -447,7 +471,7 @@ QLabel{     font: 12px;
 QLineEdit{  color: #d2d2d5 ;
             font: 12px;
             background: #640014;
-            border: 0.5px ;  
+            border: 1px ;  
             padding: 4px;
 }
                    

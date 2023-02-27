@@ -27,7 +27,7 @@ def get_searchlight_neighbors(mask, radius=2, allow_overlap=True, shape='sphere'
     
     '''
     
-    This function computes spheric searchlight neighborhood from seed obtained 
+    This function computes spheric/cubic searchlight neighbourhood from seeds obtained 
     from the given mask. The case in which the seed-mask is different from the 
     initial mask is not supported for now.
     
@@ -35,28 +35,28 @@ def get_searchlight_neighbors(mask, radius=2, allow_overlap=True, shape='sphere'
     --------------------------------------------------------------------------
     
     mask : 3D numpy array
-        mask volume from which to compute searchlight seeds and neighborhoods.
+        mask volume from which to compute searchlight seeds and neighbourhoods.
     
     radius: float
         radius of the spheric searchlight in mm.
         
     allow_overlap: bool
-        if True (default) allows overlap between neighborhoods of different 
+        if True (default) allows overlap between neighbourhoods of different 
         seeds.
     shape: string
         'sphere' -> spheric searchlight
         'cube' -> cubic searchlight
         
-    Outputs:
+    Returns:
     --------------------------------------------------------------------------
     A : sparse.lil.lil_matrix
-        scipy lil_matrix object containing neighborhood graphs.
+        scipy lil_matrix object containing neighbourhood graphs.
     
     sphere_size : 1D numpy array
-        sizes of the computed spheric neighborhoods (useful for NaN check).
+        sizes of the computed spheric neighbourhoods (useful for NaN check).
         
     rows : list of lists
-        list of indices of neighborhood voxels for each seed. Indices match the 
+        list of indices of neighbourhood voxels for each seed. Indices match the 
         output mask_coords.
         
     mask_coords : list of tuples
@@ -67,6 +67,7 @@ def get_searchlight_neighbors(mask, radius=2, allow_overlap=True, shape='sphere'
     
     if shape =='cube':
         radius=radius*math.sqrt(2) #to include also voxels on the diagonal
+
     # obtain a list of triplets of coordinates in native space from input mask
     mask_coords = np.where(mask==1) 
     mask_coords = list(mask_coords)
@@ -76,8 +77,8 @@ def get_searchlight_neighbors(mask, radius=2, allow_overlap=True, shape='sphere'
     #use all the voxels within the mask as seed
     seeds = mask_coords
      
-    # For each seed, get coordinates of nearest voxel, just in case seed-mask and 
-    #initial mask are different but this case is not supported for now
+    # For each seed, get coordinates of the nearest voxels, just in case seed-mask and 
+    #initial mask are different, but this case is not supported for now
     nearests = []
     for sx, sy, sz in seeds:
         nearest = (sx, sy, sz)
@@ -88,7 +89,7 @@ def get_searchlight_neighbors(mask, radius=2, allow_overlap=True, shape='sphere'
     
     clf = neighbors.NearestNeighbors(radius=radius)
     nbr = clf.fit(mask_coords)
-    #Neighborhoods are restricted the points at a distance lower than radius.
+    #Neighbourhoods are restricted the points at a distance lower than radius.
     A = nbr.radius_neighbors_graph(seeds)
     #Convert this matrix to List of Lists format.
     A = A.tolil()
@@ -125,8 +126,8 @@ def get_serchlight_RDMs(data, rows, n_jobs=-1):
     
     '''
     This function takes a list of the data containing 3D t/beta maps 
-    for each experimental condition and computed the RDM for each searchlight 
-    specified in rows
+    for each experimental condition and computes the RDM for each searchlight 
+    specified in rows.
     
     Parameters:
     --------------------------------------------------------------------------
@@ -135,10 +136,10 @@ def get_serchlight_RDMs(data, rows, n_jobs=-1):
         experimental condition within the given mask.
         
     rows : list of lists
-        list of indices of neighborhood voxels for each seed. Indices match the 
+        list of indices of neighbourhood voxels for each seed. Indices match the 
         mask coordinates.
         
-    Outputs:
+    Returns:
     --------------------------------------------------------------------------
     RDMs : list of numpy array
         each element of the list is the upper triangular part of the RDM computed
@@ -158,6 +159,7 @@ def get_serchlight_RDMs(data, rows, n_jobs=-1):
 def model_comparison_center(rdm, model_rdm, coord, metric_vol, metric = 'Spearman'):
     
     '''
+    
     '''
     
     if metric.lower() == 'spearman':
@@ -175,8 +177,8 @@ def model_comparison_center(rdm, model_rdm, coord, metric_vol, metric = 'Spearma
             metric_vol[coord] = rho
                 
     else:
-        raise ValueError('Spearman correlation is the only supported metric. '+
-                         'Change the metric value to Spearman')
+        raise ValueError('Spearman and Pearson correlation are the only supported metrics. '+
+                         'Change the metric value to either Spearman or Pearson')
     
     return metric_vol
 
@@ -207,15 +209,15 @@ def model_comparison_mean(rdm, model_rdm, row, coords, metric_vol, avg_count, me
                 avg_count[coords[idx]] +=1
         
     else:
-        raise ValueError("Spearman and Pearson's correlation is the only supported metric. "+
-                         'Change the metric value to Spearman')
+        raise ValueError('Spearman and Pearson correlation are the only supported metrics. '+
+                         'Change the metric value to either Spearman or Pearson')
     
     return metric_vol,avg_count          
 
 def compare_model_RDM(RDMs, model_RDM, rows, mask, mask_coords, comp_type='mean', metric = 'Spearman', n_jobs = -1):
     
     '''
-    compare RDMs computed  for each searchlight with the mmodel RDM
+    compare RDMs computed  for each searchlight with the model RDM
     
     Parameters: 
     --------------------------------------------------------------------------
@@ -243,7 +245,7 @@ def compare_model_RDM(RDMs, model_RDM, rows, mask, mask_coords, comp_type='mean'
     n_jobs : int
         number of core to use. Default -1. 
     
-    Outputs:
+    Returns:
     --------------------------------------------------------------------------
     metric_vol : 3D numpy array
         volume of the metric values obtained from the comparison with the model
@@ -254,7 +256,8 @@ def compare_model_RDM(RDMs, model_RDM, rows, mask, mask_coords, comp_type='mean'
         center.   
         
     '''
-    #I would like to parallelize but for now it causes CPU overhead
+
+    #TO DO:I would like to parallelize but for now it causes CPU overhead
     
     
     if comp_type.lower() == 'center':
@@ -284,7 +287,7 @@ def tval_masking(data,mask,roi_coords,mask_thr,cluster_thr):
     further masking based on activity level of the experimental conditions
     
     '''
-    #eliminate 25% of voxels with lowest activity level
+    #eliminate mask_thr% of voxels with lowest activity level
     num_excluded_voxels = np.round(mask_thr*data.shape[1]/100).astype(int)
     
     temp_mask = np.ones(data.shape)
@@ -295,7 +298,7 @@ def tval_masking(data,mask,roi_coords,mask_thr,cluster_thr):
         idx = idx[:num_excluded_voxels]
         temp_mask[i,idx]=0
        
-    final_mask = (temp_mask == 1).any(axis=0)    
+    final_mask = (temp_mask == 1).any(axis=0) # OR across conditions 
     
     for coord in roi_coords:
         mask[coord[0],coord[1],coord[2]]=1
@@ -319,14 +322,14 @@ def remove_dust(mask, coords_to_delete, min_size):
         new_mask[coord[0],coord[1],coord[2]]=0
     
     #connectivity 6 otherwise we can't use a 1 radius searchlight
-    labels_out = cc3d.connected_components(new_mask, connectivity = 6, delta=0) #return a 3D volume where each cluster as a label (1,..n)
+    labels_out = cc3d.connected_components(new_mask, connectivity = 6, delta=0) #return a 3D volume where each cluster has a label (1,..n)
     comp_size = []
     
     #get size of each detected cluster
     for i in range(1,len(np.unique(labels_out))):
         comp_size.append(np.sum(labels_out==i))
     
-    #NOTE: this has to be ALWAYS TRUE check if  
+    #NOTE: this has to be ALWAYS TRUE   
     comp_size = np.array(comp_size)
     idx = np.where(comp_size <= 3)[0]+1   #at least 3 6-connected voxels to use pearson without having nan   
     
@@ -431,7 +434,7 @@ def searchlight(rtRSA_obj, msg, sub_dir):
     sel_pos_rho_mask[metric_vol < rho_thr] = 0
 
     # remove clusters < min_cluster_size voxels  
-    labels_out = cc3d.connected_components(sel_pos_rho_mask, connectivity = 26, delta=0) #return a 3D volume where each cluster as a label (1,..n)
+    labels_out = cc3d.connected_components(sel_pos_rho_mask, connectivity = 26, delta=0) #return a 3D volume where each cluster has a label (1,..n)
     comp_size = []
     
     #get size of each detected cluster
@@ -441,7 +444,7 @@ def searchlight(rtRSA_obj, msg, sub_dir):
     comp_size = np.array(comp_size)
     idx = np.where(comp_size <int(cluster_thr))[0]+1     
     
-    # eliminate small clusters from pos_rho_mask 
+    # eliminate small clusters from sel_pos_rho_mask 
     #retain at least voxel_thr voxels
     k=0
     while k < len(idx) and (np.sum(sel_pos_rho_mask) - np.sum(labels_out == idx[k])) >= voxel_thr:
@@ -467,16 +470,19 @@ def searchlight(rtRSA_obj, msg, sub_dir):
     plot_rdm(RDM, rtRSA_obj.conditions,'RDM searchlight mask cc, thr = %.2f\n Num voxels %d' %(rho_thr,np.sum(metric_flatten!=0)),
              sub_dir+'/RDM_searchlight_cc'+str(cluster_thr)+'vox_'+str(radius)+'vox_thr'+str(np.round(rho_thr,2))+'_'+search_shape+'_'+search_mode+'.jpg')
     
-    #save rdm and new transformed patterns 
+    #save rdm and transformed patterns 
     rtRSA_obj.RDM = 1-RDM #the original rtRSA_obj is also updated
     rtRSA_obj.sel_base_patterns = sel_patterns_cc #the original rtRSA_obj is also updated
     
-    #save new coordinates as roi file
+    
     coords = np.where(metric_vol_sel != 0)
     sel_func_coords = np.array([[x,y,z] for x,y,z in zip(coords[0],coords[1],coords[2])])
    
     rtRSA_obj.sel_func_coords = sel_func_coords
-    
+
+    rtRSA_obj.save(sub_dir)
+
+    #save the new coordinates as roi file
     write_roi(sub_dir+'/selected_voxels.roi',sel_func_coords)
     
     print('ROI saved.')
