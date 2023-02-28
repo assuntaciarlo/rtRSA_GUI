@@ -21,7 +21,9 @@ from expyriment_stash.extras.expyriment_io_extras import tbvnetworkinterface
 import numpy as np
 from time import sleep
 from utils.roi_extrasession_utils import create_extrasession_roi
-
+import subprocess
+import warnings
+warnings.filterwarnings('ignore')
 
 class Window(QMainWindow):
     
@@ -39,7 +41,16 @@ class Window(QMainWindow):
         self.create_main_frame()
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowMaximizeButtonHint)
         self.setWindowIcon(QIcon(os.getcwd() + '/icon/l2.png'))
-
+        
+        
+    def rtME_fit(self):
+        
+        '''
+        real-time multi-echo signal fitting
+        
+        '''
+        #start a different terminal to run the script for multi-echo fitting in parallel
+        subprocess.call('start python '+os.getcwd()+'/rtme_estimation4TBV.py', shell=True)
         
     def initialize_rtRSA_obj(self):
 
@@ -248,9 +259,19 @@ class Window(QMainWindow):
         
         #------------------- Initialize/load rtRSA object --------------------# 
         
-        hbox = QHBoxLayout()
-        hbox.setDirection(QBoxLayout.LeftToRight)
-        hbox.setAlignment(Qt.AlignLeft)
+        hbox0 = QHBoxLayout()
+        hbox0.setDirection(QBoxLayout.LeftToRight)
+        hbox0.setAlignment(Qt.AlignLeft)
+        
+        # Run multi-echo fitting
+        button0 = QPushButton("rtME fit",self)
+        button0.setStyleSheet(''' QPushButton {background-color: #696969;
+                                              font: 24px;
+                                              padding:10px;}
+                              
+                                  QPushButton:hover {background-color: #595959;} ''')
+            
+        button0.clicked.connect(self.rtME_fit)
         
         
         subIDLabel = QLabel(self)
@@ -262,10 +283,12 @@ class Window(QMainWindow):
         button1 = QPushButton("Create/Load rtRSA object",self)
         button1.clicked.connect(self.initialize_rtRSA_obj)
         
-        hbox.addWidget(subIDLabel)
-        hbox.addWidget(self.sub_id)
-        hbox.addStretch()
-        hbox.addWidget(button1)
+        hbox0.addWidget(subIDLabel)
+        hbox0.setSpacing(5)
+        hbox0.addWidget(self.sub_id)
+        hbox0.addStretch()
+        hbox0.addWidget(button1)
+        hbox0.addStretch()
 
         hbox1 = QHBoxLayout()
         hbox1.setDirection(QBoxLayout.LeftToRight)
@@ -276,10 +299,18 @@ class Window(QMainWindow):
         hbox1.addWidget(self.usrMsg1)
         
         vbox1 = QVBoxLayout()
-        vbox1.addLayout(hbox)
+        vbox1.addLayout(hbox0)
         vbox1.addLayout(hbox1)
+        
+        hbox = QHBoxLayout()
+        hbox.setDirection(QBoxLayout.LeftToRight)
+        hbox.addWidget(button0)
+        hbox.setSpacing(30)
+        hbox.addLayout(vbox1)
+        
+
         group1 = QGroupBox('')
-        group1.setLayout(vbox1)
+        group1.setLayout(hbox)
     
         
         #------------------------ Extract Contrast Maps ----------------------# 
