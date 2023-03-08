@@ -307,7 +307,9 @@ def tval_masking(data,mask,roi_coords,mask_thr,cluster_thr):
     #since the initial mask might be not always fully connected
     new_mask, final_new_mask = remove_dust(mask,roi_coords[np.logical_not(final_mask),:],cluster_thr)
     
-    print('Initial mask size (after tvals thresholding): ', np.sum(mask).astype(int))
+    print('Initial mask size (before tvals thresholding): ', np.sum(mask).astype(int))
+    print('Mask size (after tvals thresholding): ', np.sum(new_mask).astype(int))
+
     
     return new_mask, data[:,final_new_mask]
 
@@ -417,9 +419,16 @@ def searchlight(rtRSA_obj, msg, sub_dir):
     #retain at least voxel_thr voxels
     if num_vox < voxel_thr:
         
+        print('The number of remaining voxels considering the input thresholding is lower then the '+\
+              'minimum allowed threshold {0} < {1}.'.format(num_vox,voxel_thr))
+        print('Adjusting rho threshold to retain at least {} voxels.'.format(voxel_thr))
+        print('Previous rho threshold: %.3f' % rho_thr)
+        
         #change rho_thr to retain at least voxel_thr voxels
-        idx_sort = np.argsort(metric_flatten)
-        rho_thr = metric_flatten[idx_sort[:voxel_thr-1]]        
+        idx_sort = np.argsort(metric_flatten)[::-1] # indices from sorting in descending order
+        rho_thr = metric_flatten[idx_sort[voxel_thr-1]] # update the rho_threshold to retain at least voxel_thr voxels
+        
+        print('Current rho threshold: %.3f' % rho_thr)        
     
     sel_patterns = data[:,metric_flatten>=rho_thr]
     RDM = np.corrcoef(sel_patterns)
