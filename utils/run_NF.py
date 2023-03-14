@@ -25,7 +25,7 @@ from matplotlib.patches import Circle, Wedge, Polygon
 import expyriment
 from expyriment import control, design, io, misc, stimuli
 from expyriment.misc import constants
-from expyriment.io.extras import tbvnetworkinterface
+from expyriment_stash.extras.expyriment_io_extras import tbvnetworkinterface
 
 def run_NF(rtRSA_obj, msg, sub_dir):
     try:

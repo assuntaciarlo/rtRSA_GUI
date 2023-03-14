@@ -17,7 +17,7 @@ from utils.rtRSA_utils import rtRSA_data
 from utils.searchlight_utils import searchlight
 from utils.extrasession_coreg import extrasession_coreg
 from utils.run_NF import run_NF
-from expyriment.io.extras import tbvnetworkinterface
+from expyriment_stash.extras.expyriment_io_extras import tbvnetworkinterface
 import numpy as np
 from time import sleep
 from utils.roi_extrasession_utils import create_extrasession_roi

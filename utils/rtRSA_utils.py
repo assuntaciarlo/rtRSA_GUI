@@ -7,7 +7,7 @@ Created on Thu Nov 24 12:06:30 2022
 """
 
 import numpy as np
-from expyriment.io.extras import tbvnetworkinterface
+from expyriment_stash.extras.expyriment_io_extras import tbvnetworkinterface
 import os, pickle
 import json
 from sklearn.manifold import MDS

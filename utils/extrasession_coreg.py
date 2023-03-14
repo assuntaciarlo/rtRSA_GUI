@@ -1,6 +1,6 @@
 import os 
 from tkinter import filedialog
-from expyriment.io.extras import tbvnetworkinterface
+from expyriment_stash.extras.expyriment_io_extras import tbvnetworkinterface
 
 
 def extrasession_coreg(ses1_dcm_dir,ser1,ser2):
