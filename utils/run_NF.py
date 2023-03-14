@@ -222,7 +222,7 @@ def run_NF(rtRSA_obj, msg, sub_dir):
         
             ### create localizer matrix ###
         
-            P = rtRSA_obj.base_patterns
+            P = rtRSA_obj.sel_base_patterns
         
         
             ###  Neurofeedback  ###
@@ -423,7 +423,8 @@ def run_NF(rtRSA_obj, msg, sub_dir):
             
         
             plt.savefig(os.path.join(Map_folder, "map_subj_{}_timepoint_{}.png".format(subj_nr, timepoint)))   #save semantic map as figure to load in expyriment and show it to the participant
-        
+            fig.clear()
+            plt.close('all')
             
             semantic_map = os.path.join(Map_folder, "map_subj_{}_timepoint_{}.png".format(subj_nr, timepoint))
         
