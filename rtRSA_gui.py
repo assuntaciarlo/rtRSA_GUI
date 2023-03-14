@@ -22,8 +22,11 @@ import numpy as np
 from time import sleep
 from utils.roi_extrasession_utils import create_extrasession_roi
 import subprocess
+import logging
 import warnings
 warnings.filterwarnings('ignore')
+
+
 
 class Window(QMainWindow):
     
@@ -41,25 +44,68 @@ class Window(QMainWindow):
         self.create_main_frame()
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowMaximizeButtonHint)
         self.setWindowIcon(QIcon(os.getcwd() + '/icon/l2.png'))
+        self.logger = []
         
+    def set_log(self,path,filename):
+        
+        '''
+        Function to log user's actions on both terminal and log file.
+        The log file is opended in appending mode and saved in the rtRSA_output
+        folder.
+        
+        Parameters
+        ----------
+        path: string
+            path where the log file will be saved
+        filename: string
+            name of the log file
+            
+        Returns
+        ----------
+        rootLogger : RootLogger class
+            logging object
+        
+        
+        '''
+        #create logging
+        logFormatter = logging.Formatter("%(asctime)s   %(levelname)s    %(message)s")
+        rootLogger = logging.getLogger()
+        
+        if not rootLogger.handlers:
+            
+            fileHandler = logging.FileHandler("{0}/{1}.log".format(path, filename))
+            fileHandler.setFormatter(logFormatter)
+            rootLogger.addHandler(fileHandler)
+            
+            consoleHandler = logging.StreamHandler()
+            consoleHandler.setFormatter(logFormatter)
+            rootLogger.addHandler(consoleHandler)
+            rootLogger.setLevel(logging.INFO)
+        
+        return rootLogger
+                
         
     def rtME_fit(self):
         
         '''
-        real-time multi-echo signal fitting
+        Real-time multi-echo signal fitting.
+        This function calls the 'rtme_fitting4TBV.py' script to perform a T2*
+        weighted combination of multi-echo images in real-time. The script will 
+        run as a parallel process.
         
         '''
-        #start a different terminal to run the script for multi-echo fitting in parallel
-        subprocess.call('start python '+os.getcwd()+'/rtme_estimation4TBV.py', shell=True)
+        #open another terminal to run the script for multi-echo fitting as
+        #a parallel process.
+        subprocess.call('start python '+os.getcwd()+'/rtme_fitting4TBV.py', shell=True)
+        
         
     def initialize_rtRSA_obj(self):
 
         '''
         Initialization of the rtRSA object.
-        The location of the current working directory is taken from 
-        TBV. For each new participant, a folder 'rtRSA_output' is create under 
-        the TBVFiles folder to store the rtRSA outputs. If it already exists, the 
-        rtRSA object is loaded.
+        The current working directory is located from TBV. For each new participant,
+        a folder 'rtRSA_output' is created under the TBVFiles folder to store the 
+        rtRSA outputs. If it already exists, the rtRSA object is loaded.
 
         '''
 
@@ -71,7 +117,7 @@ class Window(QMainWindow):
             TBV = tbvnetworkinterface.TbvNetworkInterface('localhost',55555)
         except:
             self.usrMsg1.setStyleSheet("color: red;")
-            self.usrMsg1.setText('TBV connection failed: TBV network plug-in is not active!')
+            self.usrMsg1.setText('TBV connection failed: TBV network plugin is not active!')
             return
 
         # get TBV target folder 
@@ -83,6 +129,7 @@ class Window(QMainWindow):
         # (assuming /....dicom_folder...../TBVFiles/TargetFolder/)
         idx =[i for i, x in enumerate(tbv_target_folder) if x == '/']
         self.sub_dir = tbv_target_folder[:idx[-3]]+'/rtRSA_output'
+        
 
         #empty rtRSA object
         rtRSA_obj = rtRSA_data(sub_id)
@@ -90,17 +137,24 @@ class Window(QMainWindow):
         #check if the rtRSA object has already been created for the current participant
         if os.path.exists(self.sub_dir+'/sub.info'):
             
+            #logging setup
+            self.logger = self.set_log(self.sub_dir,'rtRSA_GUI')
+            
             #load previuosly created rtRSA object
             self.rtRSA_obj = rtRSA_obj.load(self.sub_dir)
             
             if sub_id == self.rtRSA_obj.name:
                 #check if the current sub_id matches the name of the rtRSA_obj TBV is pointing to
                 self.usrMsg1.setStyleSheet("color: #d2d2d5;")
-                self.usrMsg1.setText('rtRSA object '+self.rtRSA_obj.name+' has been loaded.')
+                msg = 'rtRSA object '+self.rtRSA_obj.name+' has been loaded.'
+                self.usrMsg1.setText(msg)
+                self.logger.info(msg)
                 self.button4.setEnabled(True) # enable voxels selection
             else:
                 self.usrMsg1.setStyleSheet("color: red;")
-                self.usrMsg1.setText("Sub ID error: user specified ID doesn't match the rtRSA_obj TBV is pointing to ("+self.rtRSA_obj.name+")!" )
+                msg = "Sub ID error: user specified ID doesn't match the rtRSA_obj TBV is pointing to ("+self.rtRSA_obj.name+")!" 
+                self.usrMsg1.setText(msg)
+                self.logger.error(msg)
                 
         else:
             
@@ -108,10 +162,17 @@ class Window(QMainWindow):
             if not(os.path.exists(self.sub_dir)):
                 os.mkdir(self.sub_dir)
                 
+            #logging setup
+            self.logger = self.set_log(self.sub_dir,'rtRSA_GUI')
+                
             self.rtRSA_obj = rtRSA_obj.save(self.sub_dir)
-            self.usrMsg1.setStyleSheet("color: #d2d2d5;")     
-            self.usrMsg1.setText("rtRSA object has been created in "+self.sub_dir)
+            self.usrMsg1.setStyleSheet("color: #d2d2d5;")
+            msg = "rtRSA object has been created in "+self.sub_dir
+            self.usrMsg1.setText(msg)
+            self.logger.info(msg)
             
+        
+        
         #enable buttons for the next steps
         self.button2.setEnabled(True) #enable t-values extraction
         self.button3.setEnabled(True) #enable functional coordinates 
@@ -123,7 +184,7 @@ class Window(QMainWindow):
     
         '''    
         Extract t-values from TBV and update the rtRSA object.
-        Note: a ROI has to be loaded before the extraction request.
+        Note: a ROI has to be loaded prior to the extraction request.
     
         '''
         
@@ -136,7 +197,9 @@ class Window(QMainWindow):
             TBV = tbvnetworkinterface.TbvNetworkInterface('localhost',55555)
         except:
             self.usrMsg3.setStyleSheet("color: red;")
-            self.usrMsg3.setText('TBV connection failed: TBV network plug-in is not active!')
+            msg = 'TBV connection failed: TBV network plugin is not active!'
+            self.usrMsg3.setText(msg)
+            self.logger.error(msg)
             return
         
         #get voi index from user input
@@ -160,15 +223,17 @@ class Window(QMainWindow):
                 self.button4.setEnabled(True) #enable voxel selection
 
                 
-            #check if the current coordinates corresponds to the previous coordinates
+            #check if the current coordinates correspond to the previous coordinates
             #stored in the rtRSA_data object (e.g., for missing intrasession alignment)
                 
             if len(coord_roi_voxels) != len(self.rtRSA_obj.func_coords) or \
                 np.not_equal(coord_roi_voxels,self.rtRSA_obj.func_coords).all():
                 
                 self.usrMsg3.setStyleSheet("color: red;")
-                self.usrMsg3.setText('The current ROI is different from the previous one!\n'\
-                                     'Check the selected ROI or the TBV IntraSession Alignment settings.')
+                msg = 'The current ROI is different from the previous one!\n' +\
+                                     'Check the selected ROI or the TBV IntraSession Alignment settings.'
+                self.usrMsg3.setText(msg)
+                self.logger.error(msg)
             else:
                 
                 #get current condition name
@@ -191,16 +256,20 @@ class Window(QMainWindow):
                 self.rtRSA_obj.sort_conditions()
                 self.rtRSA_obj.save(self.sub_dir) # NOTE: could be revoved if the save on exit works
                 self.usrMsg3.setStyleSheet("color: #d2d2d5;")
-                self.usrMsg3.setText('Extracted t-values for condition: '+ prj_name+'\nrtRSA object has been updated.')
+                msg = 'Extracted t-values for condition: '+ prj_name+'\nrtRSA object has been updated.'
+                self.usrMsg3.setText(msg)
+                self.logger.info(msg)
         else:
             self.usrMsg3.setStyleSheet("color: red;")
-            self.usrMsg3.setText("Can't extract t-values. Check that the full GLM has been computed"+
-                                 " and a ROI is loaded in TBV!")
+            msg = "Can't extract t-values. Check that the full GLM has been computed"+\
+                                 " and a ROI is loaded in TBV!"
+            self.usrMsg3.setText(msg)
+            self.logger.error(msg)
             
     def update_functional_coords(self):
         
         '''
-        Update functional coordinates
+        Update functional coordinates in the rtRSA object
         
         '''
         self.usrMsg3.setText(' ')
@@ -211,7 +280,9 @@ class Window(QMainWindow):
             TBV = tbvnetworkinterface.TbvNetworkInterface('localhost',55555)
         except:
             self.usrMsg3.setStyleSheet("color: red;")
-            self.usrMsg3.setText('TBV connection failed: TBV network plug-in is not active!')
+            msg = 'TBV connection failed: TBV network plugin is not active!'
+            self.usrMsg3.setText(msg)
+            self.logger.error(msg)
             return
 
         if TBV.get_current_time_point()[0] == TBV.get_expected_nr_of_time_points()[0] and \
@@ -219,17 +290,48 @@ class Window(QMainWindow):
             coord_roi_voxels = np.array(TBV.get_all_coords_of_voxels_of_roi(int(self.voi.text()))[0]).astype(int)
             self.rtRSA_obj.func_coords = coord_roi_voxels
             self.usrMsg3.setStyleSheet("color: #d2d2d5;")
-            self.usrMsg3.setText("Functional coordinates has been updated.")
+            msg = "Functional coordinates has been updated."
+            self.usrMsg3.setText(msg)
+            self.logger.info(msg)
         else:
             self.usrMsg3.setStyleSheet("color: red;")
-            self.usrMsg3.setText("No ROI available!")
+            msg = "No ROI available!"
+            self.usrMsg3.setText(msg)
+            self.logger.error(msg)
             
     def run_extrasession_coreg(self,ser1,ser2):
+        
+        '''
+        Extrasession Coregistration step 1.
+        This function calls the extrasession_coreg module to estimate the affine 
+        transformation that map the functional space of a reference session to the 
+        functional space of the current session using SPM in matlab
+        
+        Parameters
+        ----------
+        
+        ser1: string
+            dicom series number of the reference functional volume of reference
+            session
+        ser2: string 
+            dicom series number of the reference functional volume of the current
+            session
+            
+        '''
         
         ses1_dcm_dir = str(QFileDialog.getExistingDirectory(self, "Select the dicom directory of the 1st session"))
         extrasession_coreg(ses1_dcm_dir,ser1.text(),ser2.text())
         
     def run_extrasession_roi_creation(self):
+        
+        '''
+        Extrasession Coregistration step 2
+        This function calls the create_extrasession_roi module to create the target
+        ROI for the current session. The transformation estimated in the step 1 is also
+        used to update the sel_base_pattens and sel_func_coords field of the rtRSA
+        object.
+        
+        '''
         
         create_extrasession_roi(self.sub_dir, self.rtRSA_obj)
         
@@ -246,7 +348,11 @@ class Window(QMainWindow):
         if reply == QMessageBox.Save:
             sub_id = self.sub_id.text()
             self.rtRSA_obj.save(self.sub_dir)
-            print('rtRSA outputs saved to folder: '+ self.sub_dir)
+            if not(self.logger):
+                print('rtRSA outputs saved to folder: '+ self.sub_dir)
+            else:
+                self.logger.info('rtRSA outputs saved to folder: '+ self.sub_dir)
+                
             app.quit()
         elif reply == QMessageBox.Discard:
             app.quit()
@@ -372,7 +478,8 @@ class Window(QMainWindow):
         self.usrMsg4.setText('')
         self.button4 = QPushButton("Run Voxels Selection",self)
         self.button4.setEnabled(False) #start with this button disabled
-        self.button4.clicked.connect(lambda: searchlight(self.rtRSA_obj, self.usrMsg4, self.sub_dir))
+        # for now I only pass the logger to the serachlight module instead of usrMsg4
+        self.button4.clicked.connect(lambda: searchlight(self.rtRSA_obj, self.sub_dir, self.logger))
         hbox4.addWidget(self.button4)
         hbox4.addStretch()
         hbox4.addWidget(self.usrMsg4)
