@@ -1,3 +1,10 @@
 
 searchlight.cfg
 utils/roi.py
+utils/__pycache__/extrasession_coreg.cpython-310.pyc
+utils/__pycache__/rdm_utils.cpython-310.pyc
+utils/__pycache__/roi.cpython-310.pyc
+utils/__pycache__/roi_extrasession_utils.cpython-310.pyc
+utils/__pycache__/rtRSA_utils.cpython-310.pyc
+utils/__pycache__/run_NF.cpython-310.pyc
+utils/__pycache__/searchlight_utils.cpython-310.pyc
