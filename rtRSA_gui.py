@@ -17,7 +17,7 @@ from utils.rtRSA_utils import rtRSA_data
 from utils.searchlight_utils import searchlight
 from utils.extrasession_coreg import extrasession_coreg
 from utils.run_NF import run_NF
-from expyriment_stash.extras.expyriment_io_extras import tbvnetworkinterface
+from expyriment.io.extras import tbvnetworkinterface
 import numpy as np
 from time import sleep
 from utils.roi_extrasession_utils import create_extrasession_roi
@@ -430,7 +430,7 @@ class Window(QMainWindow):
         
         self.button7 = QPushButton("Run Neurofeedback",self)
         self.button7.setEnabled(True) #start with this button disabled
-        self.button7.clicked.connect(run_NF)
+        self.button7.clicked.connect(lambda: run_NF(self.rtRSA_obj, self.usrMsg4, self.sub_dir))
         
         
         hbox6.addStretch()
