@@ -35,11 +35,11 @@ class Window(QMainWindow):
         QMainWindow.__init__(self, parent)
         self.showed = 0
         self.setWindowTitle("rtRSA GUI")
-        self.resize(600, 350)
+        self.resize(650, 400)
         self.top = 250
         self.left = 500
-        self.width = 600
-        self.height = 350
+        self.width = 650
+        self.height = 400
         self.setGeometry(self.left, self.top, self.width, self.height)
         self.create_main_frame()
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowMaximizeButtonHint)

@@ -19,7 +19,7 @@ import cc3d
 from .roi import write_roi
 import matplotlib.pyplot as plt
 import seaborn as sns
-
+from numpy_indexed import indices
 
 
 
@@ -531,6 +531,22 @@ def searchlight(rtRSA_obj, sub_dir, logger = None):
     func_dim = rtRSA_obj.vol_dim
     model_rdm = rtRSA_obj.modelRDM
     data = np.array(rtRSA_obj.base_patterns) #n_observastions x n_voxels
+
+    #rearrange base patterns to fit python convention for the coordinates order
+    #which is different from TBV
+    mask = np.zeros(func_dim) 
+
+    for coord in roi_coords:
+            mask[coord[0],coord[1],coord[2]]=1
+            
+    roi_coords_python = [list(coords) for coords in zip(np.where(mask==1)[0],np.where(mask==1)[1],np.where(mask==1)[2])]
+    roi_coords_python =np.array(roi_coords_python).astype(int)
+    
+    python_indices = indices(roi_coords,roi_coords_python)
+    
+    # reorder data using python convention
+    data = data[:,python_indices]
+    roi_coords = roi_coords_python
     
     #create 3D mask from functional coordinates
     mask = np.zeros(func_dim) 
