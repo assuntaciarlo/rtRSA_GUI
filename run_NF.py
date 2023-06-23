@@ -21,26 +21,49 @@ from PIL import Image, ImageOps
 from matplotlib.offsetbox import OffsetImage, AnnotationBbox
 from scipy.stats.stats import pearsonr 
 from matplotlib.patches import Circle, Wedge, Polygon
+import sys
+from utils.rtRSA_utils import rtRSA_data
 
 import expyriment
 from expyriment import control, design, io, misc, stimuli
 from expyriment.misc import constants
 from expyriment_stash.extras.expyriment_io_extras import tbvnetworkinterface
 
-def run_NF(rtRSA_obj, msg, sub_dir):
+def run_NF(sub_id=None, sub_dir=None):
+
     try:
         # get current subject folder from TBV
         try:
             TBV = tbvnetworkinterface.TbvNetworkInterface('localhost',55555)
         except:
-            #msg.setStyleSheet("color: red;")
-            #msg.setText('TBV connection failed: TBV network plug-in is not active!')
-            exit
-        
+            print('TBV network plugin is not active!')
+            exit()
+
+
         # get TBV target folder 
         tbv_target_folder =  TBV.get_target_folder()[0]
+
+
+        # load rtRSA object from the input sub_dir
+
+        if sub_id != None and sub_dir != None: #the inputs are passed from the gui
+
+            rtRSA_obj = rtRSA_data(sub_id)
+            rtRSA_obj.load(sub_dir)
+
+        else: #the script was run from the terminal with no inputs
+
+            #get path of the rtRSA folder from TBV
+
+            # (assuming /....dicom_folder...../TBVFiles/TargetFolder/)
+            idx =[i for i, x in enumerate(tbv_target_folder) if x == '/']
+            sub_dir = tbv_target_folder[:idx[-3]]+'/rtRSA_output'
+
+            rtRSA_obj = rtRSA_data('')
+            rtRSA_obj.load(sub_dir)
+
        
-        os.chdir(sub_dir)
+        #os.chdir(sub_dir)
         
         
         #########################
@@ -57,7 +80,8 @@ def run_NF(rtRSA_obj, msg, sub_dir):
         red_dot_presentation = 1                                                 #red dot function (1 = ON; 0 = OFF): if ON, a red dot is plotted on inner circle to indicate relative similarity to neighbouring categories 
         
         ### Paths of folders ###
-        Images_folder = os.path.dirname(os.path.realpath(__file__)) + "\\Images"                  #Folder with thermometer labels + instructions
+        Images_folder = os.path.dirname(os.path.realpath(__file__)) + "\\images"                  #Folder with thermometer labels + instructions
+        
         Map_folder =  TBV.get_feedback_folder()[0]
         
         ### order of conditions ###
@@ -103,6 +127,8 @@ def run_NF(rtRSA_obj, msg, sub_dir):
         
         instruction = expyriment.stimuli.Picture(instruction_screen)                    #show instruction                             
         instruction.present()
+
+        #TO DO think about waiting for 5 so that it use dierectly the trigger
         exp.keyboard.wait([expyriment.misc.constants.K_SPACE])                          #wait for click on space bar to continue
         fixcross = expyriment.stimuli.FixCross(colour=misc.constants.C_WHITE)           #Create fixation cross
         fixcross.present()                                                              #present fixation cross for 2s
@@ -118,7 +144,9 @@ def run_NF(rtRSA_obj, msg, sub_dir):
         
         while TBV.get_expected_nr_of_time_points()[0] < 20:
             time.sleep(0.5)
-            
+
+        
+
         expected_timepoints = TBV.get_expected_nr_of_time_points()[0]
         nr_of_timepoints = expected_timepoints
         exp.clock.reset_stopwatch()
@@ -130,9 +158,15 @@ def run_NF(rtRSA_obj, msg, sub_dir):
         p = 0
         Time = exp.clock.time                                                   #start clock of experiment
         number_of_blocks = 1
+
+        #check if an ROI is loaded
+        
+            
+
         for timepoint in range(expected_timepoints):                                       #go over each time point within one block
         
             while TBV.get_current_time_point()[0] < timepoint+1:
+
                 time.sleep(0.5)
         
             timepoints.append(timepoint)                            #make list of all timepoints (used in output file)
@@ -219,7 +253,14 @@ def run_NF(rtRSA_obj, msg, sub_dir):
         
                 Thermometer_background = Wedge((0, 0), 100, angle-5 , angle + 5, color = 'gray', alpha = 0.15) #create wedge to make 'thermometer' gray-ish
                 ax.add_patch(Thermometer_background)
-        
+                
+            '''
+            if timepoint == 0: #check for an ROI at the beginning
+                if TBV.get_nr_of_rois()[0] == 0:
+                    print('Please load a ROI!')
+                while TBV.get_nr_of_rois()[0] < 1:
+                    time.sleep(0.2)
+            '''
             ### create localizer matrix ###
         
             P = rtRSA_obj.sel_base_patterns
@@ -228,10 +269,11 @@ def run_NF(rtRSA_obj, msg, sub_dir):
             ###  Neurofeedback  ###
             #start = time.time()
             #CS_vector = [TBV.get_map_value_of_voxel(current_TBV_cond+1,coord)[0] for coord in rtRSA_obj.func_coords]
-            CS_vector = []
-            while len(CS_vector) == 0:
-                CS_vector = TBV.get_all_map_values_of_roi(0,0)[0];
-                time.sleep(0.2)
+            CS_vector = [TBV.get_map_value_of_voxel(0,coord)[0] for coord in rtRSA_obj.sel_func_coords]
+            #CS_vector = []
+            #while len(CS_vector) == 0:
+            #    CS_vector = TBV.get_all_map_values_of_roi(0,0)[0];
+            #    time.sleep(0.2)
             
             #TBV.get_map_value_of_voxel(current_TBV_cond+1,[0,20,0])[0]
             #print('It took', time.time()-start, 'seconds.')
@@ -625,6 +667,8 @@ def run_NF(rtRSA_obj, msg, sub_dir):
         Joyfulrelaxation_intensity_variance = round(np.var(Joyfulrelaxation_intensity_values), 3)
         
         #create output file with all information 
+        os.chdir(sub_dir)
+        print('Saving output to file: '+ conditions[0]+'_output.txt')
         
         with open(conditions[0]+'_output.txt', 'w') as f:
             print("Number of timepoints: ", nr_of_timepoints, file = f)
@@ -665,5 +709,20 @@ def run_NF(rtRSA_obj, msg, sub_dir):
         
         pass
     
-    except e:
-        disp(str(e))
+    except Exception as e:
+        print(str(e))
+
+
+    print('\nPress Enter to exit...') 
+    input()
+    #except e:
+    #    disp(str(e))
+
+
+
+if __name__ == '__main__':
+
+    if len(sys.argv)>2:
+        run_NF(sys.argv[1], sys.argv[2]) #from the gui
+    else:
+        run_NF() #from the terminal

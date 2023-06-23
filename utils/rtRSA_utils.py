@@ -58,8 +58,8 @@ class rtRSA_data():
         np.savetxt(path +'/RS_coords.rcd',self.RS_coords)
         
         #save t values of the base patterns
-        np.savetxt(path+'/base_patterns.tvals',self.base_patterns)
-        np.savetxt(path+'/sel_base_patterns.tvals',self.sel_base_patterns)
+        np.savetxt(path+'/base_patterns.tvals', np.array(self.base_patterns).T)
+        np.savetxt(path+'/sel_base_patterns.tvals', np.array(self.sel_base_patterns).T)
                  
         #save names of the base stimuli
         f=open(os.path.join(path+'/stimuli.cnd'),'w')
@@ -91,13 +91,13 @@ class rtRSA_data():
         with open(path+'/stimuli.cnd','r') as f:
             self.conditions = [line.rstrip() for line in f.readlines()]
        
-        self.base_patterns = list(np.loadtxt(path+'/base_patterns.tvals'))
+        self.base_patterns = list(np.loadtxt(path+'/base_patterns.tvals').T)
         self.func_coords = np.loadtxt(path+'/func_coord.fnc').astype(int)
         self.vol_dim = sub_data['vol_dim']  
         self.modelRDM = np.loadtxt(path+'/modelRDM.mat')
         self.searchlight_config = json.load(open(path+'/searchlight.cfg'))
         self.sel_func_coords = np.loadtxt(path+'/sel_func_coord.fnc').astype(int)
-        self.sel_base_patterns = list(np.loadtxt(path+'/sel_base_patterns.tvals'))
+        self.sel_base_patterns = list(np.loadtxt(path+'/sel_base_patterns.tvals').T)
         self.RDM = np.loadtxt(path +'/RDM.mat')
         self.RS_coords = np.loadtxt(path+'/RS_coords.rcd')
         

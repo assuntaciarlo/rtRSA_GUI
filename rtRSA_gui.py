@@ -16,7 +16,7 @@ from functools import partial
 from utils.rtRSA_utils import rtRSA_data
 from utils.searchlight_utils import searchlight
 from utils.extrasession_coreg import extrasession_coreg
-from utils.run_NF import run_NF
+#from utils.run_NF import run_NF
 from expyriment_stash.extras.expyriment_io_extras import tbvnetworkinterface
 import numpy as np
 from time import sleep
@@ -334,6 +334,18 @@ class Window(QMainWindow):
         '''
         
         create_extrasession_roi(self.sub_dir, self.rtRSA_obj)
+
+
+    def run_neurofeedback(self):
+
+        '''
+
+        Run stimulation script for neurofeedback runs as a parallel process.
+        The script needs the subject ID and the path to the rtRSA_opuput directory as input
+        '''
+        
+        subprocess.call('start python '+os.getcwd()+'/run_NF.py '+ self.sub_id.text() +' '+self.sub_dir, shell=True, check=True)
+
         
     @pyqtSlot()
     def on_text_changed(self):
@@ -537,8 +549,8 @@ class Window(QMainWindow):
         
         self.button7 = QPushButton("Run Neurofeedback",self)
         self.button7.setEnabled(True) #start with this button disabled
-        self.button7.clicked.connect(lambda: run_NF(self.rtRSA_obj, self.usrMsg4, self.sub_dir))
-        
+        #self.button7.clicked.connect(lambda: run_NF(self.rtRSA_obj, self.usrMsg4, self.sub_dir))
+        self.button7.clicked.connect(self.run_neurofeedback)
         
         hbox6.addStretch()
         hbox6.addWidget(self.button7)

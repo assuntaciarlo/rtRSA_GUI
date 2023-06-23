@@ -1,0 +1,157 @@
+Number of timepoints:  220
+Thermometer_switches:  2
+Correctness_switches:  2
+
+Block      variance_T   variance_L  variance_I
+1           0.00        0.00        0.00        
+2           0.00        0.00        0.00        
+3           0.11        0.11        0.00        
+4           0.00        0.00        0.00        
+5           0.61        0.23        0.00        
+6           0.00        0.00        0.00        
+7           0.23        0.19        0.00        
+8           0.19        0.48        0.01        
+9           0.00        0.19        0.00        
+10          0.23        0.23        0.01        
+11          0.25        0.25        0.01        
+
+Baseline_thermometer_variance:      0.375
+Baseline_level_variance:            0.847
+Baseline_intensity_variance:        0.039
+
+Enthusiasm_thermometer_variance: nan     
+Enthusiasm_level_variance:       nan     
+Enthusiasm_intensity_variance:   nan     
+
+Anger_thermometer_variance:0.234   
+AnimalnFaces_level_variance:     0.860   
+Anger_intensity_variance:  0.039   
+
+Sadness_thermometer_variance:     nan     
+Sadness_level_variance:           nan     
+Sadness_intensity_variance:       nan     
+
+Joyfulrelaxation_thermometer_variance:     nan     
+Joyfulrelaxation_level_variance:           nan     
+Joyfulrelaxation_intensity_variance:       nan     
+
+Block   Condition        Timepoint   Thermometer   Level     Intensity      Correctness
+1       Baseline          0           0             0         0.000         -1        
+1       Baseline          1           0             0         0.000         -1        
+1       Baseline          2           0             0         0.000         -1        
+1       Baseline          3           0             0         0.000         -1        
+1       Baseline          4           0             0         0.000         -1        
+1       Baseline          5           0             0         0.000         -1        
+1       Baseline          6           0             0         0.000         -1        
+1       Baseline          7           0             0         0.000         -1        
+1       Baseline          8           0             0         0.000         -1        
+2       Baseline          9           0             0         0.000         -1        
+2       Baseline          10          0             0         0.000         -1        
+2       Baseline          11          0             0         0.000         -1        
+2       Baseline          12          0             0         0.000         -1        
+2       Baseline          13          0             0         0.000         -1        
+2       Anger             14          0             0         0.000         0         
+2       Anger             15          0             0         0.000         0         
+2       Anger             16          0             0         0.000         0         
+2       Anger             17          0             0         0.000         0         
+2       Anger             18          0             0         0.000         0         
+3       Anger             19          0             0         0.120         0         
+3       Anger             20          0             0         0.190         0         
+3       Anger             21          0             1         0.230         0         
+3       Anger             22          0             1         0.220         0         
+3       Anger             23          0             0         0.150         0         
+3       Anger             24          0             1         0.240         0         
+3       Anger             25          0             1         0.270         0         
+3       Anger             26          0             1         0.260         0         
+3       Anger             27          0             1         0.260         0         
+3       Anger             28          0             1         0.250         0         
+4       Anger             29          1             1         0.300         1         
+4       Anger             30          1             1         0.300         1         
+4       Anger             31          1             1         0.290         1         
+4       Anger             32          1             1         0.290         1         
+4       Anger             33          1             1         0.290         1         
+4       Anger             34          1             1         0.290         1         
+4       Anger             35          1             1         0.300         1         
+4       Anger             36          1             1         0.290         1         
+4       Anger             37          1             1         0.340         1         
+4       Anger             38          1             1         0.340         1         
+5       Baseline          39          1             1         0.350         -1        
+5       Baseline          40          1             1         0.340         -1        
+5       Baseline          41          1             1         0.360         -1        
+5       Baseline          42          1             2         0.400         -1        
+5       Baseline          43          1             2         0.470         -1        
+5       Baseline          44          1             2         0.440         -1        
+5       Baseline          45          0             1         0.350         -1        
+5       Baseline          46          1             2         0.410         -1        
+5       Baseline          47          3             2         0.480         -1        
+5       Baseline          48          1             1         0.350         -1        
+6       Baseline          49          1             1         0.360         -1        
+6       Baseline          50          1             1         0.390         -1        
+6       Baseline          51          1             2         0.410         -1        
+6       Baseline          52          1             1         0.380         -1        
+6       Baseline          53          1             1         0.360         -1        
+6       Baseline          54          1             1         0.380         -1        
+6       Baseline          55          1             1         0.390         -1        
+6       Baseline          56          1             1         0.390         -1        
+6       Baseline          57          1             1         0.390         -1        
+6       Baseline          58          1             1         0.380         -1        
+7       Anger             59          1             1         0.370         1         
+7       Anger             60          1             1         0.370         1         
+7       Anger             61          1             1         0.370         1         
+7       Anger             62          1             1         0.370         1         
+7       Anger             63          1             1         0.370         1         
+7       Anger             64          1             2         0.410         1         
+7       Anger             65          0             1         0.310         0         
+7       Anger             66          0             1         0.320         0         
+7       Anger             67          0             1         0.340         0         
+7       Anger             68          0             1         0.390         0         
+8       Anger             69          0             2         0.400         0         
+8       Anger             70          0             2         0.410         0         
+8       Anger             71          0             2         0.410         0         
+8       Anger             72          0             2         0.410         0         
+8       Anger             73          0             1         0.390         0         
+8       Anger             74          1             3         0.630         1         
+8       Anger             75          1             3         0.630         1         
+8       Anger             76          1             3         0.630         1         
+8       Anger             77          1             3         0.640         1         
+8       Anger             78          1             3         0.640         1         
+9       Baseline          79          1             3         0.640         -1        
+9       Baseline          80          1             3         0.640         -1        
+9       Baseline          81          1             3         0.640         -1        
+9       Baseline          82          1             3         0.600         -1        
+9       Baseline          83          1             3         0.620         -1        
+9       Baseline          84          1             2         0.600         -1        
+9       Baseline          85          1             2         0.600         -1        
+9       Baseline          86          1             3         0.610         -1        
+9       Baseline          87          1             3         0.620         -1        
+9       Baseline          88          1             3         0.610         -1        
+10      Baseline          89          1             3         0.610         -1        
+10      Baseline          90          1             3         0.620         -1        
+10      Baseline          91          0             1         0.370         -1        
+10      Baseline          92          0             1         0.370         -1        
+10      Baseline          93          0             1         0.370         -1        
+10      Baseline          94          0             1         0.370         -1        
+10      Baseline          95          0             1         0.380         -1        
+10      Baseline          96          0             1         0.370         -1        
+10      Baseline          97          1             2         0.580         -1        
+10      Baseline          98          1             2         0.570         -1        
+11      Anger             99          1             2         0.560         1         
+11      Anger             100         1             2         0.570         1         
+11      Anger             101         1             2         0.560         1         
+11      Anger             102         1             2         0.560         1         
+11      Anger             103         1             2         0.560         1         
+11      Anger             104         1             2         0.550         1         
+11      Anger             105         1             2         0.560         1         
+11      Anger             106         0             1         0.340         0         
+11      Anger             107         0             1         0.370         0         
+11      Anger             108         0             1         0.380         0         
+12      Anger             109         0             1         0.380         0         
+12      Anger             110         0             1         0.380         0         
+12      Anger             111         0             1         0.390         0         
+12      Anger             112         0             2         0.400         0         
+12      Anger             113         0             2         0.410         0         
+12      Anger             114         0             2         0.430         0         
+12      Anger             115         0             2         0.470         0         
+12      Anger             116         0             2         0.490         0         
+12      Anger             117         0             2         0.500         0         
+12      Anger             118         0             2         0.510         0         
