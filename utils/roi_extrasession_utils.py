@@ -10,6 +10,7 @@ import numpy as np
 import nibabel as nb
 from .rdm_utils import plot_rdm
 
+    
 def create_extrasession_roi(sub_dir, rtRSA_obj):
 
     
@@ -26,6 +27,13 @@ def create_extrasession_roi(sub_dir, rtRSA_obj):
     dimx = rtRSA_obj.vol_dim[0]
     dimy= rtRSA_obj.vol_dim[1]
     dimz = rtRSA_obj.vol_dim[2]
+
+    #this additional transformation is needed if the extrasession registration is computed using SPM
+    #to match the coordinates space conventions between SPM (LAS+) and TBV (LPS+)
+    las_to_lps_mtx = np.array([[1,0,0,0],
+                           [0,-1,0,dimy-1], # flip y axis (for 0 based coordinates)
+                           [0,0,1,0],
+                           [0,0,0,1]])
     
     #coords of the original VOI in the session1 space
     coords1 = read_roi(sub_dir+'/selected_voxels.roi')
@@ -35,7 +43,7 @@ def create_extrasession_roi(sub_dir, rtRSA_obj):
     
     spm_trf = np.loadtxt(sub_dir[:idx[-1]]+'/ExtrasessionCoreg/ses2_to_ses1.mat')
     spm_trf_inv = np.linalg.inv(spm_trf)
-    trf_mat = np.linalg.inv(affine2) @ spm_trf_inv @ affine1 #this should be the right one
+    trf_mat = las_to_lps_mtx @ np.linalg.inv(affine2) @ spm_trf_inv @ affine1 @ np.linalg.inv(las_to_lps_mtx)
     
     coords2_from_aff =[]
     for coord in coords1:
@@ -53,11 +61,12 @@ def create_extrasession_roi(sub_dir, rtRSA_obj):
     patterns_ses1_to_ses2=[]
     patterns_ses1 = np.array(rtRSA_obj.sel_base_patterns)
     
-    for i,orig_idx in enumerate(index):
+    for i,orig_idx in enumerate(index): # index of ses1 space (forst occurence)
         
         if count[i]== 2:
             #idx_ses1 = np.where((coords1 == coords1[orig_idx,:]).all(axis=1))
-            idx_ses1 = np.array([orig_idx,orig_idx+1])
+            #idx_ses1 = np.array([orig_idx,orig_idx+1])
+            idx_ses1 = np.where(inverse == i)[0]
             temp = patterns_ses1[:,idx_ses1]
             temp_mean = np.mean(temp,axis=1) 
             patterns_ses1_to_ses2.append(temp_mean)
