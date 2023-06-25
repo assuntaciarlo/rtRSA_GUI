@@ -176,6 +176,7 @@ class Window(QMainWindow):
         #enable buttons for the next steps
         self.button2.setEnabled(True) #enable t-values extraction
         self.button3.setEnabled(True) #enable functional coordinates 
+        self.button7.setEnabled(True) #enable run NF
         
         
         #enable all buttons here  
@@ -344,7 +345,7 @@ class Window(QMainWindow):
         The script needs the subject ID and the path to the rtRSA_opuput directory as input
         '''
         
-        subprocess.call('start python '+os.getcwd()+'/run_NF.py '+ self.sub_id.text() +' '+self.sub_dir, shell=True, check=True)
+        subprocess.call('start python '+os.getcwd()+'/run_NF.py '+ self.sub_id.text() +' '+self.sub_dir, shell=True)
 
         
     @pyqtSlot()
@@ -548,7 +549,7 @@ class Window(QMainWindow):
         hbox6.setDirection(QBoxLayout.LeftToRight)
         
         self.button7 = QPushButton("Run Neurofeedback",self)
-        self.button7.setEnabled(True) #start with this button disabled
+        self.button7.setEnabled(False) #start with this button disabled
         #self.button7.clicked.connect(lambda: run_NF(self.rtRSA_obj, self.usrMsg4, self.sub_dir))
         self.button7.clicked.connect(self.run_neurofeedback)
         

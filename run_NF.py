@@ -82,7 +82,9 @@ def run_NF(sub_id=None, sub_dir=None):
         ### Paths of folders ###
         Images_folder = os.path.dirname(os.path.realpath(__file__)) + "\\images"                  #Folder with thermometer labels + instructions
         
-        Map_folder =  TBV.get_feedback_folder()[0]
+        #folder where the feedbak images will be stored
+        Map_folder =  TBV.get_feedback_folder()[0] + '/NF_images'
+        os.makedirs(Map_folder, exist_ok=True)
         
         ### order of conditions ###
         
@@ -108,7 +110,7 @@ def run_NF(sub_id=None, sub_dir=None):
         ### START OF THE EXPERIMENT ###
         ###############################
         
-        exp = design.Experiment("Semantic neurofeedback")                    #Create a new experiment in expyriment
+        exp = design.Experiment("RSA emotions")                    #Create a new experiment in expyriment
         control.set_develop_mode(on=False)                                    #comment when running real experiment
         
         
@@ -140,7 +142,12 @@ def run_NF(sub_id=None, sub_dir=None):
         Max_sim_indices = []
         levels_thermometer = []
         raw_intensities = []
-        Block_names = []
+        Block_names = ['Baseline']
+
+        ### useful output
+        all_rt_corr = []
+        all_rt_patterns = []
+
         
         while TBV.get_expected_nr_of_time_points()[0] < 20:
             time.sleep(0.5)
@@ -159,9 +166,7 @@ def run_NF(sub_id=None, sub_dir=None):
         Time = exp.clock.time                                                   #start clock of experiment
         number_of_blocks = 1
 
-        #check if an ROI is loaded
         
-            
 
         for timepoint in range(expected_timepoints):                                       #go over each time point within one block
         
@@ -169,9 +174,10 @@ def run_NF(sub_id=None, sub_dir=None):
 
                 time.sleep(0.5)
         
-            timepoints.append(timepoint)                            #make list of all timepoints (used in output file)
+            timepoints.append(timepoint+1)                            #make list of all timepoints (used in output file)
         
             current_TBV_cond = TBV.get_current_protocol_condition()[0] -1
+            #print(current_TBV_cond)
             if current_TBV_cond == -1:
                 Block_name = 'Baseline'
             else:
@@ -192,11 +198,11 @@ def run_NF(sub_id=None, sub_dir=None):
                                                      
         
                                                                    
-            while TBV.get_current_time_point()[0] < timepoint+1:
-                time.sleep(0.5)
+            #while TBV.get_current_time_point()[0] < timepoint+1:
+            #    time.sleep(0.5)
         
         
-            #print(Block_name)
+            #print(Block_name+' '+str(p))
             #print(p)
             Block_names.append(Block_name)
         
@@ -253,7 +259,7 @@ def run_NF(sub_id=None, sub_dir=None):
         
                 Thermometer_background = Wedge((0, 0), 100, angle-5 , angle + 5, color = 'gray', alpha = 0.15) #create wedge to make 'thermometer' gray-ish
                 ax.add_patch(Thermometer_background)
-                
+
             '''
             if timepoint == 0: #check for an ROI at the beginning
                 if TBV.get_nr_of_rois()[0] == 0:
@@ -268,13 +274,13 @@ def run_NF(sub_id=None, sub_dir=None):
         
             ###  Neurofeedback  ###
             #start = time.time()
-            #CS_vector = [TBV.get_map_value_of_voxel(current_TBV_cond+1,coord)[0] for coord in rtRSA_obj.func_coords]
-            CS_vector = [TBV.get_map_value_of_voxel(0,coord)[0] for coord in rtRSA_obj.sel_func_coords]
-            #CS_vector = []
-            #while len(CS_vector) == 0:
-            #    CS_vector = TBV.get_all_map_values_of_roi(0,0)[0];
-            #    time.sleep(0.2)
-            
+            #CS_vector = [TBV.get_map_value_of_voxel(current_TBV_cond+1,coord)[0] for coord in rtRSA_obj.sel_func_coords]
+            CS_vector = []
+            while len(CS_vector) == 0:
+                CS_vector = TBV.get_all_map_values_of_roi(0,0)[0];
+                time.sleep(0.2)
+            all_rt_patterns.append(CS_vector)                      #store all patterns obtained in real-time
+
             #TBV.get_map_value_of_voxel(current_TBV_cond+1,[0,20,0])[0]
             #print('It took', time.time()-start, 'seconds.')
         
@@ -283,6 +289,8 @@ def run_NF(sub_id=None, sub_dir=None):
             R = np.zeros([nr_of_cond, 1])                           #create empty vector that will be filled with correlations between CS and target vectors
             for c in range(nr_of_cond):
                 R[c] = pearsonr(CS_vector, P[c].ravel())[0]                 #calculate correlation between CS and target vectors and store these in R
+            all_rt_corr.append(R)                                   #store all correlations computed in real-time 
+
             Max_sim = np.amax(R)                                    #search for largest correlation 
             Max_sim_index = np.argmax(R)                            #find index of largest correlation 
         
@@ -504,26 +512,29 @@ def run_NF(sub_id=None, sub_dir=None):
         block_number = []
         block_nr = []
         
+        
         for b in range(number_of_blocks):     #create list of block number (per block)
             block_nr.append(b+1)
         
-        for i in range(9):                    #create list of block number (per trial)
-            block_number.append(1)
-        for b in range(number_of_blocks):
-            for i in range(10):
-                block_number.append(b+2)
+        #for b in range(number_of_blocks):     #create list of block number (per trial)
+        #   for i in range(20):
+        #       block_number.append(b)                  
+        block_number = np.repeat(block_nr,20) 
+        
+
+        
         
         correctness = []         
         for i in range((nr_of_timepoints-1)):    #check whether correct thermometer is filled. 1 = correct, 0 = incorrect 
             if Block_names[i] == 'Baseline':
                 correctness.append('-1')         #correctness is set to -1 during baseline, cause there's no NF going on 
-            elif Block_names[i] == 'Enthusiasm' and Max_sim_indices[i] == 0:
+            elif Block_names[i] == 'Enthusiasm' and Max_sim_indices[i] == 1:
                 correctness.append('1')
-            elif Block_names[i] == 'Anger' and Max_sim_indices[i] == 1:
+            elif Block_names[i] == 'Anger' and Max_sim_indices[i] == 0:
                 correctness.append('1')
-            elif Block_names[i] == 'Sadness' and Max_sim_indices[i] == 2:
+            elif Block_names[i] == 'Sadness' and Max_sim_indices[i] == 3:
                 correctness.append('1') 
-            elif Block_names[i] == 'Joyfulrelaxation' and Max_sim_indices[i] == 3:
+            elif Block_names[i] == 'Joyfulrelaxation' and Max_sim_indices[i] == 2:
                 correctness.append('1')
             else:
                 correctness.append('0')
@@ -667,7 +678,7 @@ def run_NF(sub_id=None, sub_dir=None):
         Joyfulrelaxation_intensity_variance = round(np.var(Joyfulrelaxation_intensity_values), 3)
         
         #create output file with all information 
-        os.chdir(sub_dir)
+        os.chdir(tbv_target_folder)
         print('Saving output to file: '+ conditions[0]+'_output.txt')
         
         with open(conditions[0]+'_output.txt', 'w') as f:
@@ -688,7 +699,7 @@ def run_NF(sub_id=None, sub_dir=None):
             print("Enthusiasm_intensity_variance:   {:<8.3f}".format(Enthusiasm_intensity_variance), file = f)
         
             print("\nAnger_thermometer_variance:{:<8.3f}".format(Anger_thermometer_variance), file = f)
-            print("AnimalnFaces_level_variance:     {:<8.3f}".format(Anger_level_variance), file = f)
+            print("Anger_level_variance:     {:<8.3f}".format(Anger_level_variance), file = f)
             print("Anger_intensity_variance:  {:<8.3f}".format(Anger_intensity_variance), file = f)
             
             print("\nSadness_thermometer_variance:     {:<8.3f}".format(Sadness_thermometer_variance), file = f)
@@ -705,9 +716,14 @@ def run_NF(sub_id=None, sub_dir=None):
         
         f.close()
         
+        print('Saving output to file: all_rt_correlations.txt')
+        np.savetxt('all_rt_correlations.txt', np.hstack(all_rt_corr).T)
+
+        print('Saving output to file: all_rt_patterns.txt')
+        np.savetxt('all_rt_patterns.txt', np.array(all_rt_patterns).T)
+
+        print('Done.')
         
-        
-        pass
     
     except Exception as e:
         print(str(e))

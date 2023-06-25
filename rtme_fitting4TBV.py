@@ -114,7 +114,7 @@ num_vol, ser_num, first_img_num = utils.read_TBV_json(tbvj_filename)
 dcm_fmt = "001_{0}_{1}.dcm" 
 
 #save log file on outputs
-logging.basicConfig(filename=tbvj_filename[:-5]+'.log',
+logging.basicConfig(filename=tbvj_filename[:-5]+'_rtME.log',
             filemode='w',
             level=logging.INFO)
 
@@ -132,7 +132,7 @@ print('Echo times: ')
 
 ############################### START ESTIMATION ##############################
 
-#since we are getting information from TBV and there migth be acquired volumes
+#since we are getting information from TBV and there might be acquired volumes
 #not included in the protocol (e.g., dummy volumes at the beginning of the run), 
 #the total number of expected volumes is corrected by the number of the first
 #volume TBV is waiting for.
