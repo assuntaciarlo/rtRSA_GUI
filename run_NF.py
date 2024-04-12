@@ -8,6 +8,64 @@ Created on Mon Jan  2 14:08:58 2023
 #!/usr/bin/env python
 # coding: utf-8
 
+"""
+This script is used to run the neurofeedback experiment. It is based on the rtRSA script, but adapted to run in real-time.
+It is structured as follows:
+- First, the parameters of the experiment are defined (e.g. number of conditions, number of timepoints, number of voxels etc)
+- Then, the experiment is started.
+- The script will wait for the first timepoint to be received from TBV.
+- Then, it will start generating the semantic maps and present them to the participant.
+- The script will wait for the next timepoint to be received from TBV.
+- It will then generate the next semantic map and present it to the participant.
+- This will continue until the end of the experiment.
+
+The script will also create an output file with the following information:
+- Time: time from start of experiment
+- timepoint (= nr of volume) - we start from timepoint 2 on
+- Timing trial = shows at what timing the trial has been presented
+- condition = gives name of condition (e.g. baseline, human faces etc)
+- correctness = shows whether the correct thermometer has been filled (1 = correct, 0 = incorrect)
+- intensity = shows the intensity value of the current state
+- level = shows the level of the current state
+- thermometer = shows the thermometer of the current state
+- max_sim_index = shows the index of the condition with the highest similarity to the current state
+- max_sim = shows the highest similarity value of the current state
+- raw_intensities = shows the raw intensity values of the current state
+- all_rt_corr = shows all correlations computed in real-time
+- all_rt_patterns = shows all patterns obtained in real-time
+
+The semantic maps are saved as figures in a folder called 'NF_images' in the TBV feedback folder.
+
+The script can be run from the terminal with the following command:
+python run_NF.py <sub_id> <sub_dir>
+where <sub_id> is the subject number and <sub_dir> is the path to the rtRSA folder of the subject.
+
+The script can also be run from the GUI. In this case, the inputs are passed from the GUI to the script.
+
+The script requires the following inputs from TBV:
+- current_time_point
+- current_protocol_condition
+- expected_nr_of_time_points
+- feedback_folder
+- project_name
+- target_folder
+
+The script requires the following inputs from the GUI:
+- nr_of_circles
+- angles
+- conditions
+- Rotation
+- red_dot_presentation
+
+The script requires the following inputs from the rtRSA script:
+- func_coords
+- sel_base_patterns
+- sel_func_coords
+- conditions
+
+
+
+"""
 
 
 import numpy as np 
@@ -28,6 +86,8 @@ import expyriment
 from expyriment import control, design, io, misc, stimuli
 from expyriment.misc import constants
 from expyriment_stash.extras.expyriment_io_extras import tbvnetworkinterface
+
+SCAN_TRIGGER = misc.constants.K_s
 
 def run_NF(sub_id=None, sub_dir=None):
 
@@ -109,13 +169,14 @@ def run_NF(sub_id=None, sub_dir=None):
         ###############################
         ### START OF THE EXPERIMENT ###
         ###############################
-        
+        design.defaults.experiment_background_colour = [216,220,214]
+
         exp = design.Experiment("RSA emotions")                    #Create a new experiment in expyriment
         control.set_develop_mode(on=False)                                    #comment when running real experiment
         
         
         expyriment.control.defaults.window_mode = True
-        expyriment.control.defaults.window_size = [1800,1000]
+        expyriment.control.defaults.window_size = [1920,1080]
         expyriment.control.defaults.colour = [0,0,0]
         expyriment.control.defaults.no_frame = True
         control.initialize(exp)                                              #Initialize experiment 
@@ -131,10 +192,67 @@ def run_NF(sub_id=None, sub_dir=None):
         instruction.present()
 
         #TO DO think about waiting for 5 so that it use dierectly the trigger
-        exp.keyboard.wait([expyriment.misc.constants.K_SPACE])                          #wait for click on space bar to continue
-        fixcross = expyriment.stimuli.FixCross(colour=misc.constants.C_WHITE)           #Create fixation cross
-        fixcross.present()                                                              #present fixation cross for 2s
+        #exp.keyboard.wait([expyriment.misc.constants.K_SPACE])                          #wait for click on space bar to continue
+        trigger = exp.keyboard
+        trigger.wait(SCAN_TRIGGER)  # Initial scanner sync
+        exp.clock.reset_stopwatch() # reset the general clock after the first trigger
+
+        #fixcross = expyriment.stimuli.FixCross(colour=misc.constants.C_BLACK)           #Create fixation cross
+        #fixcross.present() #present fixation cross for 2s                                                            
         exp.clock.wait(2000)
+
+        #present baseline first
+
+        fig, ax = plt.subplots(1, figsize=(20, 20))             #create figure 
+        fig.patch.set_facecolor('xkcd:light gray')
+        ax.set_aspect(1)
+        plt.axis('off')                                         #remove axis
+    
+        for i in range(nr_of_circles):
+            radius = (100/nr_of_circles)*(i+1)                  #ensure to have equal distance between circles - independent of nr of circles
+            circle = plt.Circle((0, 0), radius, fill = False)   #create circle
+            ax.add_patch(circle)                                #add circle to figure
+    
+        plt.xlim(-200, 200)                                     #define borders of grid
+        plt.ylim(-200, 200)
+    
+        ### plot thermometer border ###
+    
+        for i in range(len(angles)):  
+            angle = angles[i]  
+            endy = 115 * math.sin(math.radians(angle))                      #find endpoint 1 (y coordinate) to plot mental state image 
+            endx = 115 * math.cos(math.radians(angle))                      #find enpoint 2 (x coordinate) to plot mental state image 
+    
+            Line_1_y = 100 * math.sin(math.radians(angle + 5))              #find endpoints of line 1: angle + 5 degrees  
+            Line_1_x = 100 * math.cos(math.radians(angle + 5))
+            Line_2_y = 100 * math.sin(math.radians(angle - 5))              #find endpoints of line 2: angle - 5 degrees 
+            Line_2_x = 100 * math.cos(math.radians(angle - 5))
+    
+            ax.plot([0, Line_1_x], [0, Line_1_y], color = 'black')          #plot the two lines - from origin of the circle to the endpoints. 
+            ax.plot([0, Line_2_x], [0, Line_2_y], color = 'black')   
+    
+            ### add images to the thermometers ###
+    
+            
+            path1 = os.path.join(Images_folder, "icons/{}.png".format('_'+Conditions[i]+'_'))  #define path of thermometer labels
+            
+    
+            image = plt.imread(path1)                                                   #read image that is used as marker
+            im = OffsetImage(image, zoom=12/100)
+            im.image.axes = ax
+            ab = AnnotationBbox(im, (endx,endy), frameon=False, pad=0.0,)               #plot image at the correct coordinates (endx, endy)
+            ax.add_artist(ab)
+    
+    
+            Thermometer_background = Wedge((0, 0), 100, angle-5 , angle + 5, color = 'gray', alpha = 0.15) #create wedge to make 'thermometer' gray-ish
+            ax.add_patch(Thermometer_background)
+
+        plt.savefig(os.path.join(Map_folder, "map_subj_{}_timepoint_{}.png".format(subj_nr, 0)))   #save semantic map as figure to load in expyriment and show it to the participant
+        fig.clear()
+        plt.close('all')
+        semantic_map = os.path.join(Map_folder, "map_subj_{}_timepoint_{}.png".format(subj_nr, 0))
+        stim = expyriment.stimuli.Picture(semantic_map)                               #creat stimulus (= semantic map)                                           
+        stim.present() 
         
         ### start of feedback trials ###
         
@@ -152,40 +270,41 @@ def run_NF(sub_id=None, sub_dir=None):
         while TBV.get_expected_nr_of_time_points()[0] < 20:
             time.sleep(0.5)
 
-        
 
         expected_timepoints = TBV.get_expected_nr_of_time_points()[0]
+
         nr_of_timepoints = expected_timepoints
-        exp.clock.reset_stopwatch()
         
         b = 0                                           #go over each block 
         Block = expyriment.design.Block(name="Block_{}".format(b+1))                #create block in expyriment and add it
         Block.set_factor('condition',  block_names[b])                
         exp.add_block(Block)
         p = 0
-        Time = exp.clock.time                                                   #start clock of experiment
+        Time = exp.clock.stopwatch_time                                                    #start clock of experiment
         number_of_blocks = 1
 
-        
 
         for timepoint in range(expected_timepoints):                                       #go over each time point within one block
         
             while TBV.get_current_time_point()[0] < timepoint+1:
 
-                time.sleep(0.5)
+                time.sleep(0.7)
         
-            timepoints.append(timepoint+1)                            #make list of all timepoints (used in output file)
+            timepoints.append(timepoint+1)  #make list of all timepoints (used in output file)
+                                      
         
             current_TBV_cond = TBV.get_current_protocol_condition()[0] -1
-            #print(current_TBV_cond)
+            
+
             if current_TBV_cond == -1:
                 Block_name = 'Baseline'
+
             else:
                 Block_name = conditions[current_TBV_cond]
                 
             if block_names[-1] != Block_name:
                 block_names.append(Block_name)
-                b += 1                                        #go over each block 
+                b += 1                                       #go over each block 
                 Block = expyriment.design.Block(name="Block_{}".format(b+1))                #create block in expyriment and add it
                 Block.set_factor('condition',  block_names[b])                
                 exp.add_block(Block)
@@ -251,7 +370,7 @@ def run_NF(sub_id=None, sub_dir=None):
                     path1 = os.path.join(Images_folder, "icons/{}.png".format('_'+Conditions[i]+'C_'))  #define path of thermometer labels
             
                 image = plt.imread(path1)                                                   #read image that is used as marker
-                im = OffsetImage(image, zoom=8/ax.figure.dpi)                  
+                im = OffsetImage(image, zoom=12/100)
                 im.image.axes = ax
                 ab = AnnotationBbox(im, (endx,endy), frameon=False, pad=0.0,)               #plot image at the correct coordinates (endx, endy)
                 ax.add_artist(ab)
@@ -270,7 +389,7 @@ def run_NF(sub_id=None, sub_dir=None):
             ### create localizer matrix ###
         
             P = rtRSA_obj.sel_base_patterns
-        
+            
         
             ###  Neurofeedback  ###
             #start = time.time()
@@ -491,11 +610,11 @@ def run_NF(sub_id=None, sub_dir=None):
             trial.add_stimulus(stim)                                                      #Add stimulus to trial, add trial to block 
             Block.add_trial(trial) 
             
-            exp.data_variable_names = ["Time", "timepoint", "Timing trial", "Condition"]  #create ouput data file
-            exp.data.add([Time, timepoint, trial_presentation, Block.get_factor('condition')]) 
+            exp.data_variable_names = ["TBV start","Timepoint", "Timing trial", "Condition"]  #create ouput data file
+            exp.data.add([Time,timepoint, trial_presentation, Block.get_factor('condition')]) 
         
             #OUTPUT FILE expyriment: 
-            # Time = time from start of experiment
+            # Time = time from start of TBV
             # timepoint (= nr of volume) - we start from timepoint 2 on 
             # Timing trial = shows at what timing the trial has been presented
             # condition = gives name of condition (e.g. baseline, human faces etc)

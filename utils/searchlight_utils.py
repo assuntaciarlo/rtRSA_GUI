@@ -229,7 +229,8 @@ def model_comparison_mean(rdm, model_rdm, row, coords, metric_vol, avg_count, me
     model_RDM : 1D numpy array
         upper triangular part of the model RDM.
     
-    coords : 
+    coords : 2D numpy array
+        vector of mask cordinates
         
     metric_vol : 3D numpy array
         volume (to be updated) containing the comparison metric values
@@ -282,6 +283,63 @@ def model_comparison_mean(rdm, model_rdm, row, coords, metric_vol, avg_count, me
     
     return metric_vol,avg_count          
 
+def model_comparison_median(rdm, model_rdm, row, metric_dict, metric = 'Spearman'):
+    
+    '''
+    This function performs the comparison between the current searchlight RDM 
+    and the model RDM, assigning the comparison metric value to all the voxels
+    of the current searchlight. Then the median is taken for each voxel.
+    
+    Parameters
+    ----------
+    
+    rdm : 1D numpy array
+        upper triangular part of the RDM of the current searchlight.
+        
+    model_RDM : 1D numpy array
+        upper triangular part of the model RDM.
+        
+    metric_dict : dict
+        dictionary of metric values for each mask voxel. Keys are mask voxels indices.
+        
+    metric : string
+        metric to use for the comparison
+        'spearman' -> Spearman correlation
+        'pearson'  -> Pearson's correlation'
+        
+    Returns
+    ----------
+    
+    metric_list : list
+        updated list of metric values for each searchlight voxel 
+
+    '''  
+    
+    if metric.lower() == 'spearman':
+        
+        rho,p = spearmanr(rdm, model_rdm)
+        
+        #it might happen to have rho=nan for 2-voxels searchlights.
+        #I left 0 for those cases in the final map and they are not taken into account for the averages
+        #Should I remove that voxel in the later steps?
+        
+        if not(np.isnan(rho)):
+            for idx in row:
+                metric_dict[idx] += [rho]
+                
+    elif metric.lower() == 'pearson':
+        rho,p = pearsonr(rdm.ravel(),model_rdm.ravel())
+        
+        if not(np.isnan(rho)):
+            for idx in row:
+                metric_dict[idx] += [rho]
+                
+    else:
+        raise ValueError('Spearman and Pearson correlation are the only supported metrics. '+
+                         'Change the metric value to either Spearman or Pearson')
+    
+    return metric_dict
+
 def compare_model_RDM(RDMs, model_RDM, rows, mask, mask_coords, comp_type='mean', metric = 'Spearman', n_jobs = -1):
     
     '''
@@ -304,9 +362,11 @@ def compare_model_RDM(RDMs, model_RDM, rows, mask, mask_coords, comp_type='mean'
         list of tripletes containing the mask coordinates.
         
     comp_type : string
-        'mean' ->  for each searchlight it assigns the metric value to alla the 
-                voxels an then averages across different searclight
+        'mean' ->  for each searchlight it assigns the metric value to all the 
+                voxels and then averages across different searclight
         'center' -> for each searchlight it assigns the metric value to the center
+        'median' -> for each searchlight it assigns the metric value to all the voxels and then
+                compute the median at each voxel if it belonged to more than one searchlights 
         
     metric : string
         metric to use for RDM - model comparison. Default Spearman. Only 
@@ -319,26 +379,19 @@ def compare_model_RDM(RDMs, model_RDM, rows, mask, mask_coords, comp_type='mean'
     -----------
     metric_vol : 3D numpy array
         volume of the metric values obtained from the comparison with the model
-        RDM. For each searchlight the metric value is assigned to the center.
-    pval_vol : 3D numpy array
-        volume of the p-values of the metric obtained from the comparison with 
-        the model RDM. For each searchlight the p-value is assigned to the 
-        center.   
+        RDM. For each searchlight the metric value is assigned to the center. 
         
     '''
-
-    #TO DO:I would like to parallelize but for now it causes CPU overhead
-    
     
     if comp_type.lower() == 'center':
         i=0
         metric_vol = np.zeros(mask.shape)
         for rdm in tqdm(RDMs, desc='Evaluating similarity with model for each searchlight (center)'):
-            metric_vol = model_comparison_center(rdm, model_RDM, mask_coords[i], metric_vol, 
-                 metric) 
+            metric_vol = model_comparison_center(rdm, model_RDM, mask_coords[i], metric_vol, metric) 
             i+=1
         return metric_vol
     
+
     elif comp_type.lower() == 'mean':
         i=0
         metric_sum_vol = np.zeros(mask.shape)
@@ -348,10 +401,100 @@ def compare_model_RDM(RDMs, model_RDM, rows, mask, mask_coords, comp_type='mean'
                  avg_count_vol, metric) 
             i+=1
         return metric_sum_vol/np.where(mask, avg_count_vol, 1)
+
+    elif comp_type.lower() == 'median':
+        i=0
+        metric_vol = np.zeros(mask.shape)
+        metric_dict = {key: [] for key in range(len(RDMs))}
+        for rdm in tqdm(RDMs, desc='Evaluating similarity with model for each searchlight (median)'):
+            metric_dict = model_comparison_median(rdm, model_RDM, rows[i], metric_dict, metric)
+            i+=1
+
+        ## compute median at each voxel and convert to 3D volume
+        for i in range(len(RDMs)):
+            metric_vol[mask_coords[i]] = np.median(metric_dict[i])
+        return metric_vol
+
     else:
-        raise ValueError('Saving mode for metric can be only "center" or "mean"')
-        
+        raise ValueError('Saving mode for metric can be only "center", "mean" or "median"')
+
+
 def tval_masking(data,mask,roi_coords,mask_thr,cluster_thr, logger):
+    
+    '''
+    Perform further masking based on activity level of the experimental conditions
+    
+    Parameters
+    ----------
+    
+    data : 2D numpy array [n conditions] x [n voxels]
+        base patterns
+             
+    mask : 3D numpy array
+        mask volume.
+        
+    roi_coords : 2D numpy array [n voxels] x 3
+        functional coordinates of the mask volume
+        
+    mask_thr : int
+        percentage threshold for initial voxel selection based on univariate activation
+        
+    cluster_thr : int
+        minimum allowed cluster size
+        
+    logger : RootLogger class
+        logging object
+    
+    Returns
+    ----------
+    
+    new_mask : 3D numpy array
+        mask volume after univariate thresholding
+    
+    data : 2D numpy array [n conditions] x [n voxels]
+        base patterns after univariate thresholding
+    
+    '''
+    
+    def internal_logger(msg,logger):
+        if logger is not None:
+            logger.info(msg)
+        else:
+            print(msg)
+    
+    mask_thr_bottom = int(mask_thr.strip().split('-')[0])
+    mask_thr_top = int(mask_thr.strip().split('-')[1])
+
+    #eliminate mask_thr_bottom% of voxels with lowest activity level, and mask_thr_top% of voxels with highest activity level
+    excluded_voxels_bottom = np.round(mask_thr_bottom*data.shape[1]/100).astype(int)
+    excluded_voxels_top = np.round(mask_thr_top*data.shape[1]/100).astype(int)
+    
+    temp_mask = np.ones(data.shape)
+
+    for i,pattern in enumerate(data):
+        
+        idx = np.argsort(abs(pattern)) # sort in ascending order, abs -> like F-map
+        idx_bottom = idx[:excluded_voxels_bottom]
+        temp_mask[i,idx_bottom]=0
+        idx_top = idx[excluded_voxels_top:]
+        temp_mask[i,idx_top]=0
+       
+    final_mask = (temp_mask == 1).any(axis=0) # OR across conditions 
+    
+    for coord in roi_coords:
+        mask[coord[0],coord[1],coord[2]]=1
+        
+    #check searchlight dimensions to avoid single values, only needed is tval_masking is used
+    #since the initial mask might be not always fully connected
+    new_mask, final_new_mask = remove_dust(mask,roi_coords[np.logical_not(final_mask),:],cluster_thr)
+
+    internal_logger('Initial mask size (before tvals thresholding): {}'.format(np.sum(mask).astype(int)), logger)
+    internal_logger('Mask size after tvals thresholding: {}'.format(np.sum(new_mask).astype(int)), logger)
+
+    return new_mask, data[:,final_new_mask]
+
+        
+def tval_masking_old(data,mask,roi_coords,mask_thr,cluster_thr, logger):
     
     '''
     Perform further masking based on activity level of the experimental conditions
@@ -413,13 +556,10 @@ def tval_masking(data,mask,roi_coords,mask_thr,cluster_thr, logger):
     #check searchlight dimensions to avoid single values, only needed is tval_masking is used
     #since the initial mask might be not always fully connected
     new_mask, final_new_mask = remove_dust(mask,roi_coords[np.logical_not(final_mask),:],cluster_thr)
-    
-  
+
     internal_logger('Initial mask size (before tvals thresholding): {}'.format(np.sum(mask).astype(int)), logger)
     internal_logger('Mask size after tvals thresholding: {}'.format(np.sum(new_mask).astype(int)), logger)
 
-
-    
     return new_mask, data[:,final_new_mask]
 
 def remove_dust(mask, coords_to_delete, min_size):
@@ -591,10 +731,9 @@ def searchlight(rtRSA_obj, sub_dir, logger = None):
     y=np.max(s.lines[0].get_ydata())/2
     plt.text(rho_thr+0.05,y,'%sth percentile \nrho = %.2f \nNum voxels: %d' % (perc_thr,rho_thr,num_vox) ,fontsize = 14)
     sns.despine()
-    plt.show()
     out_file = sub_dir+'/metric_dist_thr'+str(np.round(rho_thr,2))+'_'+str(radius)+'vox_'+search_shape+'_'+search_mode+'.jpg'
     fig.savefig(out_file,bbox_inches='tight')
-    
+    plt.show()
     
     #retain at least voxel_thr voxels
     if num_vox < voxel_thr:

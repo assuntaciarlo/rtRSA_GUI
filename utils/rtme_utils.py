@@ -15,6 +15,7 @@ from numpy.linalg import pinv
 import os, glob
 import json
 from time import sleep
+import time
 
 def read_TBV_json(jsonfile):
     
@@ -85,27 +86,60 @@ def stack_data_all_TE(cur_vol, num_echos, dicom_folder, ser_num, dcm_fmt):
         size = -1
         cur_dcm = cur_vol*num_echos+i+1
         
-        while len(dcm)==0 and not(is_fully_written): # waiting for dicom
+        while not(is_fully_written): # waiting for dicom
             
             dcm = glob.glob(os.path.join(dicom_folder, dcm_fmt.format(str(ser_num).zfill(6),
                                                                       str(cur_dcm).zfill(6)) ))
-            
-            if len(dcm)!=0: # if the file exists check if it's fully written
+            if len(dcm)!=0:
+
+                if i==0:
+                    t = time.perf_counter()
+
+                try:            
+                    dcm = pydicom.dcmread(dcm[0]) 
+                    temp=dcm.pixel_array                        
+
+                    data.append(temp) 
+                    is_fully_written = True
+
+                    #print(cur_dcm)    
+                except Exception as e:
+                    #print(e)
+                    continue
+                    sleep(0.005)
+
+
+            '''
+             # if the file exists check if it's fully written
                if os.path.getsize(dcm[0]) != size:
                    size = os.path.getsize(dcm[0])
+                   print(size)
                else:
                    is_fully_written = True          
-            sleep(0.001)
+            sleep(0.2)
+
             
-        dcm = pydicom.dcmread(dcm[0])
-        data.append(dcm.pixel_array) 
+        try:    
+            print(size)
+            print(dcm[0])
+            dcm = pydicom.dcmread(dcm[0])
+
+        except Exception as e:
+            print(str(e))
+
+
+            print('\nPress Enter to exit...') 
+            input()
+        '''
+
+        
          
         if cur_vol == 0:
             print(dcm.EchoTime)
             
         echos.append(dcm.EchoTime.real)
         
-    return np.array(data), np.array(echos), dcm
+    return np.array(data), np.array(echos), dcm, t
 
 
 def T2star_estimation(data, echos):

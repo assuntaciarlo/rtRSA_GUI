@@ -127,6 +127,7 @@ if save_t2star:
     if not(os.path.exists(t2star_dcm_folder)):
         os.mkdir(t2star_dcm_folder)
 
+print('First dicom: ',  dcm_fmt.format(str(ser_num).zfill(6),str(first_img_num).zfill(6)))
 print('Waiting for dicom images ....')
 print('Echo times: ')
 
@@ -139,8 +140,14 @@ print('Echo times: ')
 
 for cur_vol in range(num_vol+first_img_num-1): 
     
-    t = time.perf_counter()
-    data, echos, dcm = utils.stack_data_all_TE(cur_vol, num_echos, dicom_folder, ser_num, dcm_fmt)
+    
+    try:
+        data, echos, dcm, t = utils.stack_data_all_TE(cur_vol, num_echos, dicom_folder, ser_num, dcm_fmt)
+    except Exception as e:
+        print(e)
+        print('\nPress Enter to exit...') 
+        input()
+
     #print('Time for loading dicom images: {:.3f} sec'.format(time.perf_counter() - t))
     
     #t1 = time.perf_counter()
@@ -155,9 +162,9 @@ for cur_vol in range(num_vol+first_img_num-1):
     dcm.PixelData = combined_data.astype('uint16').tobytes()
     dcm.InstanceNumber = cur_vol+1
     pydicom.filewriter.dcmwrite(os.path.join(tbv_watch_folder,dcm_fmt.format(str(ser_num).zfill(6),
-    #print('Time for saving dicom image: {:.3f} sec'.format(time.perf_counter() - t3))
-        
                                                                              str(cur_vol+1).zfill(6))),dcm, write_like_original=False)
+
+     #print('Time for saving dicom image: {:.3f} sec'.format(time.perf_counter() - t3))
     if save_t2star:
         #save also T2star data
         dcm.PixelData = T2star.astype('uint16').tobytes()

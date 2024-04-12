@@ -26,9 +26,16 @@ import logging
 import warnings
 warnings.filterwarnings('ignore')
 
-
-
 class Window(QMainWindow):
+
+    class ClickableLabel(QLabel):
+        clicked = pyqtSignal()  # Signal to be emitted when label is clicked
+
+        def __init__(self, parent=None):
+            super().__init__(parent)
+
+        def mousePressEvent(self, event):
+            self.clicked.emit()
     
     def __init__(self, parent=None):
 
@@ -111,7 +118,12 @@ class Window(QMainWindow):
 
         self.usrMsg1.setText(' ')
 
-        
+        #temproarily enable all radio buttons here already - TODO: remove this
+        #self.radio_VE1.setEnabled(True)
+        #self.radio_VE2a.setEnabled(True)
+        #self.radio_VE2b.setEnabled(True)
+        #return
+
         # get current subject folder from TBV
         try:
             TBV = tbvnetworkinterface.TbvNetworkInterface('localhost',55555)
@@ -176,7 +188,10 @@ class Window(QMainWindow):
         #enable buttons for the next steps
         self.button2.setEnabled(True) #enable t-values extraction
         self.button3.setEnabled(True) #enable functional coordinates 
-        self.button7.setEnabled(True) #enable run NF
+        # self.button7.setEnabled(True) #enable run NF
+        self.radio_VE1.setEnabled(True)
+        self.radio_VE2a.setEnabled(True)
+        self.radio_VE2b.setEnabled(True)
         
         
         #enable all buttons here  
@@ -345,14 +360,54 @@ class Window(QMainWindow):
         The script needs the subject ID and the path to the rtRSA_opuput directory as input
         '''
         
-        subprocess.call('start python '+os.getcwd()+'/run_NF.py '+ self.sub_id.text() +' '+self.sub_dir, shell=True)
+        #subprocess.call('start python '+os.getcwd()+'/run_NF.py '+ self.sub_id.text() +' '+self.sub_dir, shell=True)
+
+        interp_arg = ' -interpolate_emo=true' if self.interp_checkbox.isChecked() else ' -interpolate_emo=false'
+
+        # Check which radio button is selected
+        if self.radio_VE1.isChecked():
+            # Call or execute the script for VE1
+            subprocess.call('start python ' + os.getcwd() + '/run_NF.py ' + self.sub_id.text() + ' ' + self.sub_dir, shell=True)
+            #subprocess.call('start python ' + os.getcwd() +     '/run_NF.py ' + self.sub_id.text() + ' ' + self.sub_dir, shell=True)
+            print('call: start python ' + os.getcwd() + '/run_NF.py ' + self.sub_id.text() + ' ' + self.sub_dir)
+        elif self.radio_VE2a.isChecked():
+            # Call or execute the script for VE2
+            #subprocess.call('start python ' + os.getcwd() + '/run_NF_VE2a.py ' + self.sub_id.text() + ' ' + self.sub_dir, shell=True)
+            print('call: start python ' + os.getcwd() + '/run_NF_UE.py ' + self.sub_id.text() + ' ' +self.sub_dir + ' -avatar=female' + interp_arg)
+            subprocess.call('start python ' + os.getcwd() + '/run_NF_UE.py ' + self.sub_id.text() + ' ' +self.sub_dir + ' -avatar=female' + interp_arg, shell=True)
+        elif self.radio_VE2b.isChecked():
+            # Call or execute the script for VE2
+            #subprocess.call('start python ' + os.getcwd() + '/run_NF_VE2b.py ' + self.sub_id.text() + ' ' + self.sub_dir, shell=True)
+            print('call: start python ' + os.getcwd() + '/run_NF_UE.py ' + self.sub_id.text() + ' ' +self.sub_dir + ' -avatar=male' + interp_arg)
+            subprocess.call('start python ' + os.getcwd() + '/run_NF_UE.py ' + self.sub_id.text() + ' ' +self.sub_dir + ' -avatar=male' + interp_arg, shell=True)
+        else:
+            # Handle case where no radio button is selected - should technically never happen
+            self.usrMsg1.setStyleSheet("color: red;")
+            self.usrMsg1.setText('No feedback modality selected!')
+            return
+        
+        # Disable the run neurofeedback button
+        #self.button7.setEnabled(False)
+
+        # Disable the radio buttons
+        #self.radio_VE1.setEnabled(False)
+        #self.radio_VE2a.setEnabled(False)
+        #self.radio_VE2b.setEnabled(False)
 
         
     @pyqtSlot()
     def on_text_changed(self):
         self.button5.setEnabled(bool(self.ser1.text()) and bool(self.ser2.text()))
 
-               
+
+    @pyqtSlot()
+    def check_conditions(self):
+        self.button7.setEnabled(bool(self.radio_VE1.isChecked()) or bool(self.radio_VE2a.isChecked()) or bool(self.radio_VE2b.isChecked()))
+
+    @pyqtSlot()
+    def on_image_label_click(self, radio_button):
+        radio_button.setChecked(True)
+
     def save_on_quit(self):
         
         reply = QMessageBox.question(self, 'Message',
@@ -369,8 +424,6 @@ class Window(QMainWindow):
             app.quit()
         elif reply == QMessageBox.Discard:
             app.quit()
-        
-        
         
     def create_main_frame(self):
         
@@ -547,7 +600,55 @@ class Window(QMainWindow):
         
         hbox6 = QHBoxLayout()
         hbox6.setDirection(QBoxLayout.LeftToRight)
+
+        self.radio_VE1 = QRadioButton("VE1 (CSM)")
+        self.radio_VE1.setEnabled(False)
+        self.radio_VE2a = QRadioButton("VE2 (Hadley)")
+        self.radio_VE2a.setEnabled(False)
+        self.radio_VE2b = QRadioButton("VE2 (Omar)")
+        self.radio_VE2b.setEnabled(False)
+        self.interp_checkbox = QCheckBox("interp")
+        self.interp_checkbox.setChecked(True)
+
+        # Connect radio buttons to a new slot
+        self.radio_VE1.toggled.connect(self.check_conditions)
+        self.radio_VE2a.toggled.connect(self.check_conditions)
+        self.radio_VE2b.toggled.connect(self.check_conditions)
         
+        # Load and set image for VE1
+        ve1_image_label = self.ClickableLabel(self)
+        ve1_image_label.clicked.connect(lambda: self.on_image_label_click(self.radio_VE1))
+
+        ve1_pixmap = QPixmap('images/GUI/VE1_icon.png')
+        ve1_pixmap = ve1_pixmap.scaled(40, 40, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        ve1_image_label.setPixmap(ve1_pixmap)
+
+        # Load and set image for VE2a
+        ve2a_image_label = self.ClickableLabel(self)
+        ve2a_image_label.clicked.connect(lambda: self.on_image_label_click(self.radio_VE2a))
+
+        ve2a_pixmap = QPixmap('images/GUI/VE2a_icon.png')
+        ve2a_pixmap = ve2a_pixmap.scaled(40, 40, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        ve2a_image_label.setPixmap(ve2a_pixmap)
+
+        # Load and set image for VE2b
+        ve2b_image_label = self.ClickableLabel(self)
+        ve2b_image_label.clicked.connect(lambda: self.on_image_label_click(self.radio_VE2b))
+
+        ve2b_pixmap = QPixmap('images/GUI/VE2b_icon.png')
+        ve2b_pixmap = ve2b_pixmap.scaled(40, 40, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        ve2b_image_label.setPixmap(ve2b_pixmap)
+
+        # Add radio buttons for feedback modality selection to the layout
+        hbox6.addWidget(ve1_image_label)
+        hbox6.addWidget(self.radio_VE1)
+        hbox6.addWidget(ve2a_image_label)
+        hbox6.addWidget(self.radio_VE2a)
+        hbox6.addWidget(ve2b_image_label)
+        hbox6.addWidget(self.radio_VE2b)
+        hbox6.addWidget(self.interp_checkbox)
+        hbox6.addStretch()
+
         self.button7 = QPushButton("Run Neurofeedback",self)
         self.button7.setEnabled(False) #start with this button disabled
         #self.button7.clicked.connect(lambda: run_NF(self.rtRSA_obj, self.usrMsg4, self.sub_dir))
@@ -625,7 +726,12 @@ QLineEdit{  color: #d2d2d5 ;
             border: 1px ;  
             padding: 4px;
 }
-                   
+
+QRadioButton{  
+            font: 12px; 
+            color: #d2d2d5;
+            background-color: #404040; 
+}                  
 """ 
 
 if __name__ == "__main__":
