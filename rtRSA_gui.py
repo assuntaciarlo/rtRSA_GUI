@@ -252,8 +252,8 @@ class Window(QMainWindow):
                 self.logger.error(msg)
             else:
                 
-                #get current condition name
-                prj_name = TBV.get_project_name()[0]
+                #get current condition name (the convention for the naming is Emotion_runType)
+                prj_name = TBV.get_project_name()[0].split('_')[0]
                 
                 
                 if prj_name in self.rtRSA_obj.conditions: #update a previously loaded condition 

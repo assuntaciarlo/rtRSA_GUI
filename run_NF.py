@@ -89,6 +89,7 @@ from expyriment_stash.extras.expyriment_io_extras import tbvnetworkinterface
 
 SCAN_TRIGGER = misc.constants.K_s
 
+
 def run_NF(sub_id=None, sub_dir=None):
 
     try:
@@ -122,6 +123,8 @@ def run_NF(sub_id=None, sub_dir=None):
             rtRSA_obj = rtRSA_data('')
             rtRSA_obj.load(sub_dir)
 
+            sub_id = rtRSA_obj.name
+
        
         #os.chdir(sub_dir)
         
@@ -130,8 +133,9 @@ def run_NF(sub_id=None, sub_dir=None):
         ### insert parameters ###
         #########################
         
-        subj_nr = 1                                                              #insert subj number 
-        conditions = [TBV.get_project_name()[0]]   #insert condition names 
+                                                                      #insert subj number 
+        # assumes that the project name is Emotion_runType
+        conditions = [TBV.get_project_name()[0].split('_')[0]]   #insert condition names 
         angles = [45, 135, 225, 315]                                              #insert at what angle the conditions must be plotted 
         nr_of_circles = 5                                                        #Define nr of circles (= nr of levels)
         
@@ -143,16 +147,29 @@ def run_NF(sub_id=None, sub_dir=None):
         Images_folder = os.path.dirname(os.path.realpath(__file__)) + "\\images"                  #Folder with thermometer labels + instructions
         
         #folder where the feedbak images will be stored
-        Map_folder =  TBV.get_feedback_folder()[0] + '/NF_images'
+        #Map_folder =  TBV.get_feedback_folder()[0] + '/NF_images'
+        Map_folder =  tbv_target_folder + '/NF_images'
         os.makedirs(Map_folder, exist_ok=True)
         
         ### order of conditions ###
         
         block_names = ['Baseline']
-        
+
+        ### condition timings ###
+
+        # define onset and offsets for each condition
+        task_duration, baseline_duration = 20, 20
+
+        end_stimuli = 420 #20*11baseline + 20*10task
+        baselines_onset = np.arange(1,end_stimuli,40)
+        baselines_offset = baselines_onset + 19
+
+        task_onset = np.arange(21,end_stimuli-20,40)
+        task_offset = task_onset + 19 
+                
         
         ################################
-        ### Read localizer.rcps file ###
+        ###   Read localiser data    ###
         ################################
         
         
@@ -165,43 +182,11 @@ def run_NF(sub_id=None, sub_dir=None):
         
         if len(Conditions) != len(angles):
             raise Exception('ERROR: the number of angles must equal the number of conditions')
-            
-        ###############################
-        ### START OF THE EXPERIMENT ###
-        ###############################
-        design.defaults.experiment_background_colour = [216,220,214]
 
-        exp = design.Experiment("RSA emotions")                    #Create a new experiment in expyriment
-        control.set_develop_mode(on=False)                                    #comment when running real experiment
-        
-        
-        expyriment.control.defaults.window_mode = True
-        expyriment.control.defaults.window_size = [1920,1080]
-        expyriment.control.defaults.colour = [0,0,0]
-        expyriment.control.defaults.no_frame = True
-        control.initialize(exp)                                              #Initialize experiment 
-        control.start()                                           #start experiment
-        
-        
-        instruction_screen = os.path.join(Images_folder, "Instruction_images.png")
-        
-        
-        ### show instruction and fixation ###
-        
-        instruction = expyriment.stimuli.Picture(instruction_screen)                    #show instruction                             
-        instruction.present()
 
-        #TO DO think about waiting for 5 so that it use dierectly the trigger
-        #exp.keyboard.wait([expyriment.misc.constants.K_SPACE])                          #wait for click on space bar to continue
-        trigger = exp.keyboard
-        trigger.wait(SCAN_TRIGGER)  # Initial scanner sync
-        exp.clock.reset_stopwatch() # reset the general clock after the first trigger
-
-        #fixcross = expyriment.stimuli.FixCross(colour=misc.constants.C_BLACK)           #Create fixation cross
-        #fixcross.present() #present fixation cross for 2s                                                            
-        exp.clock.wait(2000)
-
-        #present baseline first
+        ####################################
+        ### Create first baseline figure ###
+        ####################################
 
         fig, ax = plt.subplots(1, figsize=(20, 20))             #create figure 
         fig.patch.set_facecolor('xkcd:light gray')
@@ -247,10 +232,45 @@ def run_NF(sub_id=None, sub_dir=None):
             Thermometer_background = Wedge((0, 0), 100, angle-5 , angle + 5, color = 'gray', alpha = 0.15) #create wedge to make 'thermometer' gray-ish
             ax.add_patch(Thermometer_background)
 
-        plt.savefig(os.path.join(Map_folder, "map_subj_{}_timepoint_{}.png".format(subj_nr, 0)))   #save semantic map as figure to load in expyriment and show it to the participant
+        plt.savefig(os.path.join(Map_folder, "map_subj_{}_timepoint_{}.png".format(sub_id, 0)))   #save semantic map as figure to load in expyriment and show it to the participant
+        
         fig.clear()
         plt.close('all')
-        semantic_map = os.path.join(Map_folder, "map_subj_{}_timepoint_{}.png".format(subj_nr, 0))
+
+            
+        ###############################
+        ### START OF THE EXPERIMENT ###
+        ###############################
+        design.defaults.experiment_background_colour = [216,220,214]
+
+        exp = design.Experiment("RSA emotions")                    #Create a new experiment in expyriment
+        control.set_develop_mode(on=False)                                    #comment when running real experiment
+        
+        
+        expyriment.control.defaults.window_mode = True
+        expyriment.control.defaults.window_size = [1920,1080]
+        expyriment.control.defaults.colour = [0,0,0]
+        expyriment.control.defaults.no_frame = True
+        control.initialize(exp)                                              #Initialize experiment 
+        control.start()                                           #start experiment
+        
+        
+        instruction_screen = os.path.join(Images_folder, "Instruction_images.png")
+        
+        
+        ### show instruction and fixation ###
+        
+        instruction = expyriment.stimuli.Picture(instruction_screen)                    #show instruction                             
+        instruction.present()
+                         
+        #wait for the first scanner trigger
+        trigger = exp.keyboard
+        trigger.wait(SCAN_TRIGGER)  # Initial scanner sync
+        exp.clock.reset_stopwatch() # reset the general clock after the first trigger
+
+
+        #present baseline first
+        semantic_map = os.path.join(Map_folder, "map_subj_{}_timepoint_{}.png".format(sub_id, 0))
         stim = expyriment.stimuli.Picture(semantic_map)                               #creat stimulus (= semantic map)                                           
         stim.present() 
         
@@ -260,8 +280,8 @@ def run_NF(sub_id=None, sub_dir=None):
         Max_sim_indices = []
         levels_thermometer = []
         raw_intensities = []
-        Block_names = ['Baseline']
-
+        #Block_names = ['Baseline']
+        Block_names = []
         ### useful output
         all_rt_corr = []
         all_rt_patterns = []
@@ -273,6 +293,8 @@ def run_NF(sub_id=None, sub_dir=None):
 
         expected_timepoints = TBV.get_expected_nr_of_time_points()[0]
 
+        print(f'TBV expected number of time points: {expected_timepoints}')
+
         nr_of_timepoints = expected_timepoints
         
         b = 0                                           #go over each block 
@@ -280,28 +302,34 @@ def run_NF(sub_id=None, sub_dir=None):
         Block.set_factor('condition',  block_names[b])                
         exp.add_block(Block)
         p = 0
-        Time = exp.clock.stopwatch_time                                                    #start clock of experiment
+        Time = exp.clock.stopwatch_time                                                    # register start of the experiment in TBV releative to the scanner start
         number_of_blocks = 1
 
 
-        for timepoint in range(expected_timepoints):                                       #go over each time point within one block
-        
-            while TBV.get_current_time_point()[0] < timepoint+1:
+        current_TBV_cond = -1
 
-                time.sleep(0.7)
+
+        for timepoint in range(1,expected_timepoints + 1):                                       #go over each time point within one block
         
-            timepoints.append(timepoint+1)  #make list of all timepoints (used in output file)
+            while TBV.get_current_time_point()[0] < timepoint:
+                print(TBV.get_current_time_point()[0])
+                time.sleep(0.01)
+        
+            timepoints.append(timepoint)  #make list of all timepoints (used in output file) in volumes
                                       
         
-            current_TBV_cond = TBV.get_current_protocol_condition()[0] -1
+            #current_TBV_cond = TBV.get_current_protocol_condition()[0] -1
             
 
-            if current_TBV_cond == -1:
+            if timepoint in baselines_onset:
+                current_TBV_cond = -1
                 Block_name = 'Baseline'
-
-            else:
+                
+            elif timepoint in task_onset:
+                current_TBV_cond = 0
                 Block_name = conditions[current_TBV_cond]
                 
+
             if block_names[-1] != Block_name:
                 block_names.append(Block_name)
                 b += 1                                       #go over each block 
@@ -312,9 +340,9 @@ def run_NF(sub_id=None, sub_dir=None):
                 number_of_blocks += 1
             p += 1
         
+
+
             tic = time.perf_counter()                                               #added to time how long it takes to generate and present one semantic map
-        
-                                                     
         
                                                                    
             #while TBV.get_current_time_point()[0] < timepoint+1:
@@ -324,6 +352,8 @@ def run_NF(sub_id=None, sub_dir=None):
             #print(Block_name+' '+str(p))
             #print(p)
             Block_names.append(Block_name)
+            print(f'TBV Current Time Point: {timepoint}, Condition: {Block_names[-1]}') 
+
         
             ### create semantic map ###
         
@@ -379,13 +409,6 @@ def run_NF(sub_id=None, sub_dir=None):
                 Thermometer_background = Wedge((0, 0), 100, angle-5 , angle + 5, color = 'gray', alpha = 0.15) #create wedge to make 'thermometer' gray-ish
                 ax.add_patch(Thermometer_background)
 
-            '''
-            if timepoint == 0: #check for an ROI at the beginning
-                if TBV.get_nr_of_rois()[0] == 0:
-                    print('Please load a ROI!')
-                while TBV.get_nr_of_rois()[0] < 1:
-                    time.sleep(0.2)
-            '''
             ### create localizer matrix ###
         
             P = rtRSA_obj.sel_base_patterns
@@ -583,19 +606,20 @@ def run_NF(sub_id=None, sub_dir=None):
                     end_y = y + 20 * math.sin(math.radians(A)) 
         
                     if Block_name != 'Baseline' and p > 4:
-                        ax.plot([x, end_x], [y,end_y], "o", color = 'red')                #plot red dot at specific angle on the inner circle 
-        
+                        #ax.plot([x, end_x], [y,end_y], "o", color = 'red')                #plot red dot at specific angle on the inner circle 
+                        ax.plot( end_x, end_y, "o", color = 'red')
+            
             ##################################
             ### Save the neurofeedback map ###
             ##################################
         
             
         
-            plt.savefig(os.path.join(Map_folder, "map_subj_{}_timepoint_{}.png".format(subj_nr, timepoint)))   #save semantic map as figure to load in expyriment and show it to the participant
+            plt.savefig(os.path.join(Map_folder, "map_subj_{}_timepoint_{}.png".format(sub_id, timepoint)))   #save semantic map as figure to load in expyriment and show it to the participant
             fig.clear()
             plt.close('all')
             
-            semantic_map = os.path.join(Map_folder, "map_subj_{}_timepoint_{}.png".format(subj_nr, timepoint))
+            semantic_map = os.path.join(Map_folder, "map_subj_{}_timepoint_{}.png".format(sub_id, timepoint))
         
             ### run trials in expyriment ###
         
@@ -611,16 +635,13 @@ def run_NF(sub_id=None, sub_dir=None):
             Block.add_trial(trial) 
             
             exp.data_variable_names = ["TBV start","Timepoint", "Timing trial", "Condition"]  #create ouput data file
-            exp.data.add([Time,timepoint, trial_presentation, Block.get_factor('condition')]) 
+            exp.data.add([Time, timepoint, trial_presentation, Block_names[-1]]) 
         
             #OUTPUT FILE expyriment: 
-            # Time = time from start of TBV
-            # timepoint (= nr of volume) - we start from timepoint 2 on 
-            # Timing trial = shows at what timing the trial has been presented
-            # condition = gives name of condition (e.g. baseline, human faces etc)
-        
-            if timepoint == (nr_of_timepoints+1):
-                break
+            # Time = time start of TBV (relative to first scanner trigger)
+            # timepoint = volume index (starting from 1) 
+            # Timing trial = shows at what time the trial has been presented (relative to first scanner trigger)
+            # condition = gives name of condition (e.g. baseline, emotion)
         
         control.end()
         
@@ -644,7 +665,7 @@ def run_NF(sub_id=None, sub_dir=None):
         
         
         correctness = []         
-        for i in range((nr_of_timepoints-1)):    #check whether correct thermometer is filled. 1 = correct, 0 = incorrect 
+        for i in range((nr_of_timepoints)):    #check whether correct thermometer is filled. 1 = correct, 0 = incorrect 
             if Block_names[i] == 'Baseline':
                 correctness.append('-1')         #correctness is set to -1 during baseline, cause there's no NF going on 
             elif Block_names[i] == 'Enthusiasm' and Max_sim_indices[i] == 1:
@@ -834,6 +855,8 @@ def run_NF(sub_id=None, sub_dir=None):
                 print('{:<8d}{:<18s}{:<12d}{:<14d}{:<10d}{:<14.3f}{:<10s}'.format(a, b, c, d, e, k, l), file = f)
         
         f.close()
+
+        print(len(timepoints))
         
         print('Saving output to file: all_rt_correlations.txt')
         np.savetxt('all_rt_correlations.txt', np.hstack(all_rt_corr).T)
