@@ -367,7 +367,12 @@ class Window(QMainWindow):
         # Check which radio button is selected
         if self.radio_VE1.isChecked():
             # Call or execute the script for VE1
-            subprocess.call('start python ' + os.getcwd() + '/run_NF.py ' + self.sub_id.text() + ' ' + self.sub_dir, shell=True)
+            try:
+                subprocess.call('start python ' + os.getcwd() + '/run_NF.py ' + self.sub_id.text() + ' ' + self.sub_dir, shell=True)
+            except Exception as e:
+                print(str(e))
+            print('\nPress Enter to exit...') 
+
             #subprocess.call('start python ' + os.getcwd() +     '/run_NF.py ' + self.sub_id.text() + ' ' + self.sub_dir, shell=True)
             print('call: start python ' + os.getcwd() + '/run_NF.py ' + self.sub_id.text() + ' ' + self.sub_dir)
         elif self.radio_VE2a.isChecked():
