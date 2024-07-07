@@ -75,7 +75,7 @@ class UEimagePathSender:
 
 # Usage example:
 # sender = UEimagePathSender()
-# sender.send_image_path("H:/projects/rtRSA/RSA_NF_VE2/rtRSA_GUI/images_UE/instructions_UE.png")
+# sender.send_image_path("C:/path/to/image.jpg")
 # sender.send_overlay_status(1) # 0 for disable, 1 for enable
 
 
@@ -119,7 +119,7 @@ class UEcorrelationVectorSender:
             print("Error: Invalid vector. The vector must have 4 elements.")
 
 # Usage example:
-# sender = UEcorrelationVectorSender("192.168.2.117", 1883, "/tbv/e_vec4")
+# sender = UEcorrelationVectorSender("xxx.yyy.zzz.aaa", 1883, "/tbv/e_vec4")
 # sender.start()
 # R = np.zeros([4, 1])
 # sender.send_correlation_vector(R)
