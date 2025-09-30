@@ -21,6 +21,8 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from numpy_indexed import indices
 
+from scipy.sparse import lil_matrix
+from scipy.spatial import cKDTree
 
 
 def get_searchlight_neighbors(mask, radius=2, allow_overlap=True, shape='sphere'):
@@ -65,8 +67,8 @@ def get_searchlight_neighbors(mask, radius=2, allow_overlap=True, shape='sphere'
     '''
     
     
-    if shape =='cube':
-        radius=radius*math.sqrt(2) #to include also voxels on the diagonal
+    # if shape =='cube':
+    #     radius=radius*math.sqrt(2) #to include also voxels on the diagonal
 
     # obtain a list of triplets of coordinates in native space from input mask
     mask_coords = np.where(mask==1) 
@@ -87,12 +89,25 @@ def get_searchlight_neighbors(mask, radius=2, allow_overlap=True, shape='sphere'
         except ValueError:
             nearests.append(None)
     
-    clf = neighbors.NearestNeighbors(radius=radius)
-    nbr = clf.fit(mask_coords)
-    #Neighbourhoods are restricted the points at a distance lower than radius.
-    A = nbr.radius_neighbors_graph(seeds)
-    #Convert this matrix to List of Lists format.
-    A = A.tolil()
+    if shape == 'sphere':
+        clf = neighbors.NearestNeighbors(radius=radius)
+        nbr = clf.fit(mask_coords)
+        #Neighbourhoods are restricted the points at a distance lower than radius.
+        A = nbr.radius_neighbors_graph(seeds)
+        #Convert this matrix to List of Lists format.
+        A = A.tolil()
+    else:
+        coords = np.array(mask_coords)
+        N = coords.shape[0]
+        # initialize a sparse adjacency matrix
+        A = lil_matrix((N, N), dtype=bool)
+        # build a KD-tree from voxel coordinates for fast neighbor search
+        tree = cKDTree(coords)
+        # for each voxel, find all neighboring voxels within a Chebyshev (L_inf) distance <= radius
+        neighbors_list = tree.query_ball_tree(tree, r = radius, p = np.inf)
+        # fill the adjacency matrix with the neighbors
+        for i, neighbor_points in enumerate(neighbors_list): 
+            A[i, neighbor_points] = True
     
     for i, nearest in enumerate(nearests):
         if nearest is None:
