@@ -13,7 +13,7 @@ This repository contains a Python-based GUI application for running **real-time 
 ## 🧩 Requirements
 
 - Python 3.6 environment (via Miniconda or Anaconda)
-- Turbo-BrainVoyager 4.2 installed on a network-accessible computer
+- [Turbo-BrainVoyager](https://www.brainvoyager.com/products/turbobrainvoyager.html) 4.2 installed on a network-accessible computer
 - Python packages listed in `requirements.txt`
 
 ---
@@ -35,7 +35,7 @@ pip install -r requirements.txt
 
 ### Preparation
 1. Launch Turbo-BrainVoyager and enable the Network Plugin.
-2. Start the GUI using rtRSA_gui.bat after setting up your environment.
+2. Start the GUI using `rtRSA_gui.bat` after setting up your environment.
 
 ### Localizer session
 1. Adjust `run_localizer.bat` for your specific environment and target emotion.
