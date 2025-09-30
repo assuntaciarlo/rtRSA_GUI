@@ -375,16 +375,10 @@ class Window(QMainWindow):
 
             #subprocess.call('start python ' + os.getcwd() +     '/run_NF.py ' + self.sub_id.text() + ' ' + self.sub_dir, shell=True)
             print('call: start python ' + os.getcwd() + '/run_NF.py ' + self.sub_id.text() + ' ' + self.sub_dir)
-        elif self.radio_VE2a.isChecked():
-            # Call or execute the script for VE2
-            #subprocess.call('start python ' + os.getcwd() + '/run_NF_VE2a.py ' + self.sub_id.text() + ' ' + self.sub_dir, shell=True)
-            print('call: start python ' + os.getcwd() + '/run_NF_UE.py ' + self.sub_id.text() + ' ' +self.sub_dir + ' -avatar=female' + interp_arg)
-            subprocess.call('start python ' + os.getcwd() + '/run_NF_UE.py ' + self.sub_id.text() + ' ' +self.sub_dir + ' -avatar=female' + interp_arg, shell=True)
-        elif self.radio_VE2b.isChecked():
-            # Call or execute the script for VE2
-            #subprocess.call('start python ' + os.getcwd() + '/run_NF_VE2b.py ' + self.sub_id.text() + ' ' + self.sub_dir, shell=True)
-            print('call: start python ' + os.getcwd() + '/run_NF_UE.py ' + self.sub_id.text() + ' ' +self.sub_dir + ' -avatar=male' + interp_arg)
-            subprocess.call('start python ' + os.getcwd() + '/run_NF_UE.py ' + self.sub_id.text() + ' ' +self.sub_dir + ' -avatar=male' + interp_arg, shell=True)
+        elif self.radio_VE2a.isChecked() or self.radio_VE2b.isChecked():
+            self.usrMsg1.setStyleSheet("color: red;")
+            self.usrMsg1.setText('VE2 is not supported yet!')
+            return
         else:
             # Handle case where no radio button is selected - should technically never happen
             self.usrMsg1.setStyleSheet("color: red;")

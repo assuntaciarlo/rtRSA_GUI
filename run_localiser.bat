@@ -1,0 +1,1 @@
+call "%homedrive%%homepath%\Miniconda3\Scripts\activate.bat" py36 & cd "%homedrive%%homepath%\rtRSA_GUI" & python run_localiser.py Anger
